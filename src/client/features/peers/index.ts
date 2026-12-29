@@ -15,6 +15,7 @@ import type { CoreState } from '../../core/ctx';
 import { noOutline } from '../../core/outline';
 import type { Parts } from '../../core/parts';
 import { groundAt } from '../../player';
+import { shownTheme } from '../../../shared/extras';
 import { store } from '../../state';
 import { clip } from '../../ui/dom';
 import { renderPeople, updateSpeaking } from '../../ui/people';
@@ -56,7 +57,7 @@ export function installPeers(ctx: Ctx, core: CoreState, parts: Pick<Parts, 'puff
       let r = remotes.get(id);
       if (!r) {
         const person = new Person(peer.name, peer.color, peer.look);
-        person.setCostume(store.theme.active);
+        person.setCostume(shownTheme(store.extras.on, store.theme.active));
         person.onSmoke = parts.puff;
         person.root.position.set(peer.x, peer.y, peer.z);
         scene.add(person.root);

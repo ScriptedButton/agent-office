@@ -10,7 +10,8 @@ export const projectView: ViewPieces['project'] = (_ctx, floor) => floor?.projec
 export const floorHandlers = {
   'floor.go'(ctx, c, msg) {
     if (msg.floor === ROOF) {
-      if (ctx.floors.size) ctx.goToRoof(c);
+      if (!ctx.extras.on) ctx.warn(c, 'Turn extras on in ⚙️ Settings to go up to the rooftop bar');
+      else if (ctx.floors.size) ctx.goToRoof(c);
       else ctx.warn(c, 'There is no building to go up on yet');
       return;
     }

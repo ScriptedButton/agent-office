@@ -18,6 +18,7 @@ import { dog } from './dog';
 import { floorPlan } from './floor-plan';
 import { jail } from './jail';
 import { jukebox } from './jukebox';
+import { extras } from './extras';
 import { leaveOnMerge } from './leave-on-merge';
 import { machine } from './machine';
 import { map } from './map';
@@ -45,6 +46,7 @@ export const SLICES: readonly Slice[] = [
   theme,
   prompts,
   leaveOnMerge,
+  extras,
   map,
   floor,
   meeting,

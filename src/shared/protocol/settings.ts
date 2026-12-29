@@ -170,6 +170,17 @@ export interface LeaveOnMergeState {
   at?: number;
 }
 
+/**
+ * Whether the building's extras are on (⚙️ Settings): toys, holidays and lounge extras.
+ * Off until someone turns them on, so the office opens on the work.
+ */
+export interface ExtrasState {
+  on: boolean;
+  /** Who set it, and when. Unset for the default (off). */
+  by?: string;
+  at?: number;
+}
+
 export type SettingsClientMsg =
   /** Set the office's Slack / Discord webhook; '' removes it. */
   | { t: 'notify.webhook'; url: string }
@@ -187,6 +198,8 @@ export type SettingsClientMsg =
   | { t: 'map.set'; map?: string }
   /** Workers whose pull request merged go home by themselves (true), or wait to be sent home. */
   | { t: 'leaveOnMerge.set'; on: boolean }
+  /** Toys, holidays and lounge extras on (true), or hidden so the office stays on the work. */
+  | { t: 'extras.set'; on: boolean }
   /** Rewrite one of the office's prompts (admins only); null puts the default back. */
   | { t: 'prompts.set'; id: PromptId; text: string | null }
   /** Pick the worker everyone starts on (admins only); null goes back to the office's --agent. */
@@ -201,4 +214,5 @@ export type SettingsServerMsg =
   | { t: 'theme'; state: ThemeState }
   | { t: 'map'; state: MapState }
   | { t: 'prompts'; state: PromptsState }
-  | { t: 'leaveOnMerge'; state: LeaveOnMergeState };
+  | { t: 'leaveOnMerge'; state: LeaveOnMergeState }
+  | { t: 'extras'; state: ExtrasState };

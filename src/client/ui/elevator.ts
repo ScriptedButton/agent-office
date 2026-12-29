@@ -198,7 +198,7 @@ export function openElevator(opts: ElevatorOptions): void {
   const garageButton = () => {
     const here = opts.downstairs();
     const bottom = store.floors.find((f) => !f.cloning);
-    const under = store.floor === ROOF ? `Under ${bottom?.name ?? 'the building'}, level with the street` : 'Under the building, level with the street: the cars, and the way out';
+    const under = store.floor === ROOF ? `Under ${bottom?.name ?? 'the building'}, level with the street` : store.extras.on ? 'Under the building, level with the street: the cars, and the way out' : 'Under the building, level with the street, and the way out';
     const btn = h(
       'button.floor-btn',
       { type: 'button', class: here ? 'here' : '', disabled: here, title: here ? "You're down at the street" : 'Ride down to the garage' },
@@ -219,7 +219,7 @@ export function openElevator(opts: ElevatorOptions): void {
     const built = floors.some((f) => !f.cloning);
     // Top floor first, the way an elevator's buttons stack, with the roof over them, floor 1 and then the garage at the bottom.
     floorsEl.replaceChildren(
-      ...(built ? [roofButton()] : []),
+      ...(built && store.extras.on ? [roofButton()] : []),
       ...(floors.length ? floors.map(floorRow).reverse() : [h('p.empty', {}, 'No floors yet.')]),
       ...(built ? [garageButton()] : []),
     );
