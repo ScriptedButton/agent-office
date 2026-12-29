@@ -87,7 +87,8 @@ function absolutize(root: HTMLElement, itemUrl: string, repoUrl: string) {
 
 /** Marked's HTML, sanitized, as nodes to put on the page. */
 function sanitized(html: string): DocumentFragment {
-  return purify.sanitize(html, { RETURN_DOM_FRAGMENT: true, FORBID_TAGS: ['style', 'form', 'button', 'select', 'textarea'], FORBID_ATTR: ['style'] });
+  const frag = purify.sanitize(html, { RETURN_DOM_FRAGMENT: true, FORBID_TAGS: ['style', 'form', 'button', 'select', 'textarea'], FORBID_ATTR: ['style'] });
+  return frag ?? document.createDocumentFragment();
 }
 
 /** Renders markdown into a `.md` block. `itemUrl` (the issue or PR on GitHub) anchors its links. */

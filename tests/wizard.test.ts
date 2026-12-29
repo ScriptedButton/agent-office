@@ -30,8 +30,9 @@ test('the catalog only names flags and env the office actually takes', () => {
     assert.match(help, new RegExp(flag.flag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   }
   const config = readFileSync(path.join(import.meta.dirname, '../src/server/config.ts'), 'utf8');
-  for (const env of OFFICE_ENV.filter((e) => e.key.startsWith('AGENT_OFFICE_') || e.key === 'PORT')) {
-    assert.match(config, new RegExp(env.key));
+  const strataSrc = readFileSync(path.join(import.meta.dirname, '../src/server/strata.ts'), 'utf8');
+  for (const env of OFFICE_ENV.filter((e) => e.key.startsWith('AGENT_OFFICE_') || e.key === 'PORT' || e.key === 'STRATA_URL')) {
+    assert.match(config + strataSrc, new RegExp(env.key));
   }
   assert.ok(SECRET_KEYS.includes('CURSOR_API_KEY'));
   const cursor = readFileSync(path.join(import.meta.dirname, '../src/server/providers/cursor.ts'), 'utf8');
@@ -39,6 +40,11 @@ test('the catalog only names flags and env the office actually takes', () => {
   const signins = readFileSync(path.join(import.meta.dirname, '../src/server/signins.ts'), 'utf8');
   assert.match(signins, /ANTHROPIC_API_KEY/);
   assert.match(signins, /CLAUDE_CODE_OAUTH_TOKEN/);
+  assert.match(strataSrc, /STRATA_API_KEY/);
+  assert.match(strataSrc, /STRATA_URL/);
+  assert.match(strataSrc, /AGENT_OFFICE_STRATA_KEY/);
+  assert.ok(catalogHasFlag('--strata'));
+  assert.ok(catalogHasFlag('--strata-url'));
   assert.equal(catalogHasFlag('--made-up'), false);
 });
 
@@ -61,15 +67,19 @@ test('saved secrets stay in a user-only file and are never returned in full', (t
 test('saved settings fill unset env and flags; the command line still wins', (t) => {
   isolate(t);
   saveStore({
-    settings: { port: '4700', host: '127.0.0.1', agent: 'pi', noOpen: true },
-    secrets: { CURSOR_API_KEY: 'from-wizard', AGENT_OFFICE_PASSWORD: 'wizard-pass' },
+    settings: { port: '4700', host: '127.0.0.1', agent: 'pi', noOpen: true, strata: true, strataUrl: 'http://127.0.0.1:8080' },
+    secrets: { CURSOR_API_KEY: 'from-wizard', AGENT_OFFICE_PASSWORD: 'wizard-pass', STRATA_API_KEY: 'strata-secret' },
   });
   const env: NodeJS.ProcessEnv = {};
   const argv = applySavedLaunch(['--port', '4600'], env);
   assert.equal(env.CURSOR_API_KEY, 'from-wizard');
   assert.equal(env.AGENT_OFFICE_PASSWORD, 'wizard-pass');
+  assert.equal(env.STRATA_API_KEY, 'strata-secret');
   assert.equal(env.AGENT_OFFICE_AGENT, 'pi');
+  assert.equal(env.AGENT_OFFICE_STRATA, '1');
+  assert.equal(env.AGENT_OFFICE_STRATA_URL, 'http://127.0.0.1:8080');
   assert.equal(env.PORT, undefined);
+  assert.ok(!argv.includes('strata-secret'));
   assert.ok(argv.includes('--port') && argv.includes('4600'));
   assert.ok(argv.includes('--host'));
   assert.equal(env.AGENT_OFFICE_NO_OPEN, '1');

@@ -18,6 +18,7 @@ import { toggleFloorMenu } from '../../ui/floormenu';
 import { openHelp } from '../../ui/hud';
 import { mountHud } from '../../ui/menu';
 import { openServices } from '../../ui/services';
+import { openBuildTasks } from '../../ui/build-tasks';
 import { openDocker } from '../../ui/docker';
 import { openSettings, type SettingsPane } from '../../ui/settings';
 import { needsSigningIn, openSignIns } from '../../ui/signins';
@@ -55,6 +56,7 @@ export function installHud(ctx: Ctx, core: CoreState, parts: HudParts) {
       { id: 'queue', icon: '📋', label: 'Task queue', section: 'Open', count: () => store.queue.tasks.filter((t) => t.status !== 'done').length, title: () => 'Issues and tasks waiting for a worker', run: waiting.showQueue },
       { id: 'services', icon: '🌐', label: 'Services', section: 'Open', count: () => store.services.items.length, title: () => 'Web servers the workers are running', run: () => openServices() },
       { id: 'docker', icon: '🐳', label: 'Docker', section: 'Open', count: () => store.docker.containers.filter((c) => c.state === 'running').length, title: () => 'Containers, images, volumes and Compose on the office’s machine', run: () => openDocker(net) },
+      { id: 'build-tasks', icon: '☁️', label: 'Grok Build', section: 'Open', title: () => 'Grok Build tasks launched outside the office: watch one without taking it over', run: () => openBuildTasks() },
       { id: 'whiteboard', icon: '📝', label: 'Whiteboard', section: 'Open', title: () => 'Draw together, live', run: () => openWhiteboard(net) },
       // Up on the top bar while a meeting is on: what's being worked through in the meeting room.
       {

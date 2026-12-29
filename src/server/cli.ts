@@ -26,6 +26,10 @@ if (argv[0] === 'wizard') {
   const { wizardCommand } = await import('./wizard/index.js');
   process.exit(await wizardCommand(argv.slice(1)));
 }
+if (argv[0] === 'live') {
+  const { liveCommand } = await import('./live/run.js');
+  process.exit(await liveCommand(argv.slice(1)));
+}
 
 const { applySavedLaunch } = await import('./wizard/apply.js');
 const launched = applySavedLaunch(argv);

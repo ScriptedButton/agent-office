@@ -2,7 +2,7 @@
 
 Back to the [README](../README.md).
 
-Every new worker starts on the office's **Default worker**: a provider, model and effort an admin picks in ⚙️ Settings → **🤖 Workers** (the `--agent` with its own default model until someone does). The hire, ask, queue, issue and meeting windows show it on one line; click **✏️ Edit** there to pick **Claude Code**, **OpenCode**, **Codex**, **Grok**, **Muse**, **DeepSeek Harness**, **Pi** or **Cursor**, a model and an effort for just that worker or task, and **↺ Use the default** to go back. Board agents and tasks the Queue agent adds, which nobody picks for, start on the default too. Existing workers keep their provider when prompted or resumed, and queued tasks keep their choice when retried or restored after a restart.
+Every new worker starts on the office's **Default worker**: a provider an admin picks in ⚙️ Settings → **🤖 Workers** (the `--agent` until someone does). The hire, ask, queue, issue and meeting windows show it on one line; click **✏️ Edit** there to pick **Claude Code**, **OpenCode**, **Codex**, **Grok**, **Muse**, **DeepSeek Harness**, **Pi** or **Cursor**, a model and an effort for just that worker or task, and **↺ Use the default** to go back. When nobody picks a model or effort, the office chooses from the task: Claude Code gets Haiku for a mechanical fix, Sonnet for ordinary work and review, Opus for design; other harnesses keep their own model and get a matching effort. Board agents still start on the default. Existing workers keep their provider when prompted or resumed, and queued tasks keep their choice when retried or restored after a restart.
 
 Every harness takes both a **Model** and an **Effort**, each optional: leave one on **Default** and the harness uses its own settings.
 
@@ -72,6 +72,34 @@ OpenCode metrics come from assistant-message token/cost records exposed by its p
 
 DeepSeek Harness metrics come from ACP `usage_update`: tokens in context and the window's size, shown per worker and for the current desks, plus a session cost only when the harness reports one. The daily budget and historical ledger remain Claude-only.
 
+## Strata
+
+[Strata](https://github.com/Niko1221/Strata) runs a language model on the office machine and serves it at `http://127.0.0.1:8080` by default. It is a model server, not a harness of its own: workers still run Claude Code, Codex, OpenCode or Pi. Grok, Muse, Cursor and DeepSeek Harness keep their own models.
+
+Start a model, then start the office with Strata turned on:
+
+```bash
+strata launch
+agent-office --strata
+```
+
+`--strata-url` (or `AGENT_OFFICE_STRATA_URL`, or `STRATA_URL`) names another address. The key, when the server has one, is `STRATA_API_KEY` in the office's environment. It is not a command-line flag, it is not sent to the browser, and a failed start does not print the address or the key.
+
+The office asks the running server for the loaded model and its context, then sets that worker up the way `strata connect` does, without writing `~/.claude`, `~/.codex`, OpenCode's config or Pi's agent directory:
+
+- **Claude Code** gets `ANTHROPIC_BASE_URL` and the matching model and context variables. A Claude sign-in is not required for that worker.
+- **Codex** gets `-c` overrides for a `strata` provider. Its approval and sandbox settings stay as they are.
+- **OpenCode** gets the Strata provider in `OPENCODE_CONFIG_CONTENT`, next to the office plugin.
+- **Pi** gets an agent directory under the floor's `.agent-office`, with the person's other Pi files linked in.
+
+If Strata is not serving, hiring one of those workers fails and the desk says to start a model with `strata launch`. Leave `--strata` off and every harness uses its usual login and settings.
+
 ## The office's prompts
 
-Everything the office tells a worker by itself can be rewritten in ⚙️ Settings → **🤖 Workers** → **📝 Edit the prompts…**: what **🤖 Hand to a worker**, **🔍 Review**, **Fix up & merge**, **Fix conflicts & merge** and **✍️ Ask a worker** send from the boards, what a meeting about an issue or a review panel starts with, the note the queue adds to a worktree task, the three board agents' briefs, every part the meeting room hands out, and the instructions for the model that writes the signs over workers' heads. Each one lists its `{{placeholders}}` (the issue number, the PR's branch, the file a meeting waits for…), which the office fills in when it sends it, and warns when one the office counts on is missing. **↺ Default** puts the office's own wording back. Admins edit them; they're the same on every floor and kept in `.agent-office/prompts.json` with the Default worker.
+Everything the office tells a worker by itself can be rewritten in ⚙️ Settings → **🤖 Workers** → **📝 Edit the prompts…**: what **🤖 Hand to a worker**, **🔍 Review**, **Fix up & merge**, **Fix conflicts & merge** and **✍️ Ask a worker** send from the boards, what a meeting about an issue or a review panel starts with, the note the queue adds to a worktree task, the brief every desk worker gets ahead of its first task, the adversarial review and the note to fix its findings, the three board agents' briefs, every part the meeting room hands out, and the instructions for the model that writes the signs over workers' heads. Each one lists its `{{placeholders}}` (the issue number, the PR's branch, the file a meeting waits for…), which the office fills in when it sends it, and warns when one the office counts on is missing. **↺ Default** puts the office's own wording back. Admins edit them; they're the same on every floor and kept in `.agent-office/prompts.json` with the Default worker.
+
+## How desk workers work
+
+A desk worker hired with a task is launched with a short brief (⚙️ Settings → **📝 Edit the prompts…** → **Worker brief**) ahead of that task. It tells the worker to read the project's own instructions, write a short design when the task is creative or underspecified, plan multi-step work, write a failing test first for a feature or bugfix, split independent work across other workers with a complete scoped prompt each, pick a fitting model, and verify with the project's own commands before treating the work as done. Board agents, meetings and the office's own reviewers don't get that brief: they already have their own.
+
+When a desk worker in its own worktree ends its turn, the office hires a separate reviewer (`src/server/adversarial.ts`) at a free desk, on a worktree of its own, to challenge the change. The reviewer writes `.review-verdict.md` in its worktree and submits the same verdict with `office-workers verdict`. The office accepts that verdict only from the hired reviewer's own process. A verdict file alone does not approve the work, and there is no review token for another worker to copy. Changes go back to the implementer; approval (or three rounds without one) lets a queue task finish. The implementer still shows as done at its desk while the review runs, so you can read both terminals. A visitor name cannot mark a worker as a reviewer or skip the brief.

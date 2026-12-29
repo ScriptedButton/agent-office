@@ -50,9 +50,9 @@ function asSettings(raw: unknown): WizardSettings {
   if (!raw || typeof raw !== 'object') return {};
   const src = raw as Record<string, unknown>;
   const out: WizardSettings = {};
-  const texts = ['project', 'home', 'projects', 'port', 'host', 'agent', 'agentArgs', 'dshProfile', 'tlsCert', 'tlsKey', 'budget', 'maxWorkers', 'city', 'weather'] as const;
+  const texts = ['project', 'home', 'projects', 'port', 'host', 'agent', 'agentArgs', 'dshProfile', 'strataUrl', 'tlsCert', 'tlsKey', 'budget', 'maxWorkers', 'city', 'weather'] as const;
   for (const key of texts) if (typeof src[key] === 'string') out[key] = src[key].trim();
-  for (const key of ['noOpen', 'selfSigned', 'trustProxy', 'budgetPause', 'realTimeSky'] as const) {
+  for (const key of ['noOpen', 'strata', 'selfSigned', 'trustProxy', 'budgetPause', 'realTimeSky'] as const) {
     if (typeof src[key] === 'boolean') out[key] = src[key];
   }
   return out;

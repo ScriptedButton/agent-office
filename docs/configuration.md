@@ -23,6 +23,10 @@ agent-office [dir] [options]
       --agent <cmd>       Default agent command (default "claude")
       --agent-args <str>  Extra args for the configured agent, e.g. "--model opus"
       --dsh-profile <n>   DeepSeek Harness profile over ACP (default "acp")
+      --strata            Point Claude Code, Codex, OpenCode and Pi at a local Strata server
+                          (env AGENT_OFFICE_STRATA=1). See [Agents](agents.md#strata)
+      --strata-url <url>  Strata server root (default http://127.0.0.1:8080, env
+                          AGENT_OFFICE_STRATA_URL or STRATA_URL). The key is STRATA_API_KEY
       --tls-cert <file>   Serve HTTPS with this cert…
       --tls-key <file>    …and key
       --self-signed       Serve HTTPS with a generated self-signed cert
@@ -68,7 +72,8 @@ agent-office wizard [--port <n>] [--no-open]
   It covers the options above, the environment those options read (`PORT`,
   `AGENT_OFFICE_HOME`, `AGENT_OFFICE_PASSWORD`, `AGENT_OFFICE_TURN`, …), and
   keys workers inherit: `CURSOR_API_KEY` (a Cursor worker signs in with it
-  when it is set), `ANTHROPIC_API_KEY` and `CLAUDE_CODE_OAUTH_TOKEN`.
+  when it is set), `ANTHROPIC_API_KEY`, `CLAUDE_CODE_OAUTH_TOKEN`, and
+  `STRATA_API_KEY` when `--strata` is on.
   Start, stop and restart the office from the same window. Restart sends
   SIGTERM, so workers keep running for the next office; stop is the same
   close as Ctrl+C.
@@ -79,4 +84,16 @@ agent-office wizard [--port <n>] [--no-open]
   0600. A saved key is shown only as its last four characters. The next
   `agent-office` start picks the saved values up when the command line and
   the environment leave them unset.
+
+agent-office live [options]
+
+  A development office on the usual port (4600 unless --port says otherwise).
+  Leave it running on a clone that is on main: when a pull request merges,
+  it fetches origin/main, fast-forwards a clean checkout, rebuilds the client
+  if the page changed, and restarts the server on the same port if the server
+  changed. The open page reloads or reconnects. It does not move a dirty
+  checkout, a feature branch, or local commits. npm run office starts the same
+  thing. Options after live are the office's own (--port, --password, --home…).
 ```
+
+`CURSOR_API_KEY` on the office machine lets the office list and watch existing Grok Build / Cursor cloud-agent tasks. The key stays on the server: it is never sent to the browser and is not logged.

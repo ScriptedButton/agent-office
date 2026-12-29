@@ -14,6 +14,8 @@ export interface WizardSettings {
   agent?: string;
   agentArgs?: string;
   dshProfile?: string;
+  strata?: boolean;
+  strataUrl?: string;
   tlsCert?: string;
   tlsKey?: string;
   selfSigned?: boolean;

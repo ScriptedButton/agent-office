@@ -93,7 +93,8 @@ export function wizardPage(token: string): string {
         </section>
         <section id="step-agents" hidden>
           <h2>Default agent</h2>
-          <div class="grid">${field('agent')}${field('agentArgs')}${field('dshProfile')}${field('maxWorkers')}</div>
+          <div class="grid">${field('agent')}${field('agentArgs')}${field('dshProfile')}${field('maxWorkers')}${field('strataUrl')}</div>
+          ${field('strata')}
           ${field('budget')}
           ${field('budgetPause')}
         </section>
@@ -103,6 +104,8 @@ export function wizardPage(token: string): string {
           ${secretField('CURSOR_API_KEY')}
           ${secretField('ANTHROPIC_API_KEY')}
           ${secretField('CLAUDE_CODE_OAUTH_TOKEN')}
+          ${secretField('STRATA_API_KEY')}
+          ${secretField('AGENT_OFFICE_STRATA_KEY')}
         </section>
         <section id="step-https" hidden>
           <h2>HTTPS and voice</h2>

@@ -12,6 +12,7 @@ import { openCharacter } from './ui/character';
 import { elevatorPanelOpen } from './ui/elevator';
 import { onModelsProgress, preloadModels } from './world/models';
 import { loadingScreen } from './ui/loading';
+import { watchLive } from './shared/live';
 import { offerLite, touchOnly } from './ui/litesuggest';
 import { createCtx } from './core/ctx';
 import type { Parts } from './core/parts';
@@ -27,6 +28,7 @@ import { installHintBar } from './core/hintbar';
 import { installKeyboard, installKeyGuards } from './input/keyboard';
 import { installFocus } from './input/focus';
 import { installPointer } from './input/pointer';
+import { installAquarium } from './features/aquarium';
 import { installArcade } from './features/arcade';
 import { installBar } from './features/bar';
 import { installBarGames } from './features/bargames';
@@ -40,6 +42,7 @@ import { installChat } from './features/chat';
 import { installClimbing } from './features/climbing';
 import { installCoffee } from './features/coffee';
 import { installDictation } from './features/dictation';
+import { installBuildTasks } from './features/build-tasks';
 import { installDocker } from './features/docker';
 import { installDog } from './features/dog';
 import { installEmotes } from './features/emotes';
@@ -156,6 +159,7 @@ parts.bar = installBar(ctx, { roof: parts.rooftop.roof, djAt: parts.rooftop.djAt
 parts.coffee = installCoffee(ctx);
 parts.smoking = installSmoke(ctx);
 installLamplight(ctx, parts);
+installAquarium(ctx);
 parts.hoops = installBasketball(ctx, { remotes: parts.peers.remotes, reach });
 parts.cards = installCarrying(ctx, {
   hold: (card) => void (core.carrying = card),
@@ -182,6 +186,7 @@ installChat(ctx);
 parts.talk = installVoice(ctx, { tv: parts.tv });
 installDictation(ctx);
 parts.docker = installDocker(ctx);
+installBuildTasks(ctx);
 parts.hud = installHud(ctx, core, parts);
 
 // ---- Main loop ---------------------------------------------------------------------------------------
@@ -205,6 +210,8 @@ async function whoami() {
     // the welcome message says it too
   }
 }
+
+watchLive();
 
 void whoami().then(() => {
   const saved = loadProfile();

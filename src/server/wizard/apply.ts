@@ -25,11 +25,13 @@ function applyEnv(store: WizardStore, env: NodeJS.ProcessEnv, argv: readonly str
   set('AGENT_OFFICE_AGENT', s.agent, '--agent');
   set('AGENT_OFFICE_AGENT_ARGS', s.agentArgs, '--agent-args');
   set('AGENT_OFFICE_DSH_PROFILE', s.dshProfile, '--dsh-profile');
+  set('AGENT_OFFICE_STRATA_URL', s.strataUrl, '--strata-url');
   set('AGENT_OFFICE_BUDGET', s.budget, '--budget');
   set('AGENT_OFFICE_MAX_WORKERS', s.maxWorkers, '--max-workers');
   set('AGENT_OFFICE_CITY', s.city, '--city');
   set('AGENT_OFFICE_WEATHER', s.weather, '--weather');
   if (s.noOpen && envUnset(env, 'AGENT_OFFICE_NO_OPEN') && !argvHas(argv, '--no-open')) env.AGENT_OFFICE_NO_OPEN = '1';
+  if (s.strata && envUnset(env, 'AGENT_OFFICE_STRATA') && !argvHas(argv, '--strata')) env.AGENT_OFFICE_STRATA = '1';
   if (s.budgetPause && envUnset(env, 'AGENT_OFFICE_BUDGET_PAUSE') && !argvHas(argv, '--budget-pause')) env.AGENT_OFFICE_BUDGET_PAUSE = '1';
   if (s.realTimeSky && envUnset(env, 'AGENT_OFFICE_SKY_CLOCK') && !argvHas(argv, '--real-time-sky')) env.AGENT_OFFICE_SKY_CLOCK = 'real';
   for (const [key, value] of Object.entries(store.secrets)) {

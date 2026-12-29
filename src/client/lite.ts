@@ -20,6 +20,7 @@ import { openBoard } from './ui/boards';
 import type { BoardActions } from './ui/github/prompts';
 import { openPull, routePullMessage } from './ui/pull';
 import { openQueue } from './ui/queue';
+import { openBuildTasks } from './ui/build-tasks';
 import { openDocker } from './ui/docker';
 import { takeDockerLogs } from './ui/docker-logs';
 import { openAsk } from './ui/ask';
@@ -30,6 +31,7 @@ import { byUrgency, waitingInOrder, waitingLabel } from './nextup';
 import { askNotifyPermission, DesktopNotifier, notifyPermission, waitingOnSomeone } from './notify';
 import { repoChoices } from './shared/hiring';
 // The tab title counts the workers waiting on someone, on every floor, as the 3D office's does.
+import { watchLive } from './shared/live';
 import { renderTitle } from './shared/title';
 
 // Sent here because this browser can't draw the 3D office (see noWebGL in core/scene.ts).
@@ -327,6 +329,7 @@ $('btn-pulls').addEventListener('click', () => openBoard('pulls', net, boardActi
 $('btn-queue').addEventListener('click', () => openQueue(net, { openTerminal: openWorker }));
 $('btn-new').addEventListener('click', () => sendToWorker('✨ New task'));
 $('btn-docker').addEventListener('click', () => openDocker(net));
+$('btn-build').addEventListener('click', () => openBuildTasks());
 
 function renderNav() {
   const count = (id: string, n: number) => ($(id).querySelector('.n')!.textContent = n ? String(n) : '');
@@ -386,6 +389,8 @@ function askName(done: (name: string) => void) {
   });
   setTimeout(() => input.focus(), 30);
 }
+
+watchLive();
 
 void (async () => {
   try {

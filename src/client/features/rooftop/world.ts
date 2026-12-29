@@ -314,8 +314,8 @@ export function buildRooftop(night: NightParts, floors: number): Rooftop {
   statics.add(mesh(new THREE.BoxGeometry(sw, STAGE.height, sd), stageMat, scx, STAGE.height / 2, scz));
   colliders.push({ minX: STAGE.minX, maxX: STAGE.maxX, minZ: STAGE.minZ, maxZ: STAGE.maxZ, top: STAGE.height });
   // A step up at its east end.
-  statics.add(mesh(new THREE.BoxGeometry(0.7, STAGE.height / 2, 1.8), stageMat, STAGE.maxX + 0.35, STAGE.height / 4, -10.7));
-  colliders.push({ minX: STAGE.maxX, maxX: STAGE.maxX + 0.7, minZ: -11.6, maxZ: -9.8, top: STAGE.height / 2 });
+  statics.add(mesh(new THREE.BoxGeometry(0.7, STAGE.height / 2, 1.8), stageMat, STAGE.maxX + 0.35, STAGE.height / 4, STAGE.minZ + 2.3));
+  colliders.push({ minX: STAGE.maxX, maxX: STAGE.maxX + 0.7, minZ: STAGE.minZ + 1.4, maxZ: STAGE.minZ + 3.2, top: STAGE.height / 2 });
   // An LED strip along its front edge.
   const stripMat = new THREE.MeshBasicMaterial({ color: '#ff4fd8' });
   stripMat.toneMapped = false;
@@ -748,8 +748,8 @@ export function buildRooftop(night: NightParts, floors: number): Rooftop {
   planterRow(FLOOR.minX, FLOOR.minX + 0.7, FLOOR.minZ + AXE_LANE.depth + 0.3, 3.2);
   planterRow(FLOOR.minX + 0.4, -6.2, FLOOR.maxZ - 0.7, FLOOR.maxZ);
   planterRow(5.2, FLOOR.maxX - 0.4, FLOOR.maxZ - 0.7, FLOOR.maxZ);
-  const screenX = 10.9;
-  const screenZ = -8.2;
+  const screenX = FLOOR.maxX - 4.6;
+  const screenZ = FLOOR.minZ + 2.3;
   const slat = toon('#8d99ae');
   for (let z = FLOOR.minZ; z < screenZ; z += 0.3) statics.add(mesh(new THREE.BoxGeometry(0.06, 2.2, 0.14), slat, screenX, 1.1, z, false));
   for (let x = screenX; x < FLOOR.maxX; x += 0.3) statics.add(mesh(new THREE.BoxGeometry(0.14, 2.2, 0.06), slat, x, 1.1, screenZ, false));
@@ -757,8 +757,8 @@ export function buildRooftop(night: NightParts, floors: number): Rooftop {
   colliders.push({ minX: screenX, maxX: FLOOR.maxX, minZ: screenZ - 0.1, maxZ: screenZ + 0.1, top: 99 });
   const fans: THREE.Group[] = [];
   for (const [x, z] of [
-    [13.2, -11],
-    [16.2, -11],
+    [FLOOR.maxX - 4.8, FLOOR.minZ + 2],
+    [FLOOR.maxX - 1.8, FLOOR.minZ + 2],
   ]) {
     statics.add(mesh(new THREE.BoxGeometry(2.2, 1.3, 2.4), toon('#dfe3e8'), x, 0.65, z));
     statics.add(mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.06, 20), toon('#565a75'), x, 1.31, z, false));

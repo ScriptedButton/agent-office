@@ -2,7 +2,7 @@
 // Units are meters; +y is up. The office floor spans FLOOR.minX..maxX / minZ..maxZ at y = 0,
 // upstairs over a garage whose floor is level with the street (STREET_Y).
 
-export const FLOOR = { minX: -18, maxX: 18, minZ: -13, maxZ: 13 } as const;
+export const FLOOR = { minX: -15.5, maxX: 15.5, minZ: -10.5, maxZ: 10.5 } as const;
 /** How high the ceiling is: a meter over the loft's roof (LOFT.y + LOFT.height), all the way across the room. */
 export const WALL_HEIGHT = 6.8;
 
@@ -29,11 +29,11 @@ export const DESK_SIZE = { width: DESK_WIDTH, depth: DESK_DEPTH, height: 0.78 } 
 
 function buildDesks(): DeskDef[] {
   const desks: DeskDef[] = [];
-  const clusterX = [-10.5, -1.5];
+  const clusterX = [-9.6, -2.6];
   // Each pod is two back-to-back rows; the far row faces +z (rotY = PI).
   const pods = [
-    { back: -4.55, front: -3.45 },
-    { back: 3.45, front: 4.55 },
+    { back: -3.35, front: -2.25 },
+    { back: 2.25, front: 3.35 },
   ];
   let n = 1;
   for (const pod of pods) {
@@ -62,7 +62,7 @@ export const DESKS: DeskDef[] = buildDesks();
  * building (world/city.ts). It runs from `minX` (the gong keeps its bit of wall) to the east wall,
  * and from the old north wall back to wingMinZ.
  */
-export const WING = { minX: 13.4, maxX: FLOOR.maxX, row: 4.6, rows: 2 } as const;
+export const WING = { minX: 10.9, maxX: FLOOR.maxX, row: 5, rows: 2 } as const;
 
 /** A floor built out `level` rows, as a whole number from 0 (just the room) to WING.rows. */
 export function wingLevel(level: unknown): number {
@@ -116,19 +116,19 @@ export const BEANBAGS: DeskDef[] = (
   [
     // Out in the north-east corner past the gong, and between the PR board and the elevator, clear of
     // the gong's front and the elevator doors.
-    [15, -9.8, 0],
-    [5.4, -9.8, 0],
-    [-16.1, -9, Math.PI / 2],
-    [-16.1, -3, Math.PI / 2],
-    [-8.8, 10.2, Math.PI],
-    [0.8, 10.2, Math.PI],
-    [12.2, -5.6, -Math.PI / 2],
-    [12.2, 5.6, -Math.PI / 2],
-    [-16.1, 3, Math.PI / 2],
+    [13.4, -7.3, 0],
+    [4.6, -7.3, 0],
+    [-13.6, -6.4, Math.PI / 2],
+    [-13.6, -2.4, Math.PI / 2],
+    [-8.2, 7.4, Math.PI],
+    [0.6, 7.4, Math.PI],
+    [11.6, -4.6, -Math.PI / 2],
+    [11.6, 3.6, -Math.PI / 2],
+    [-13.6, 2.6, Math.PI / 2],
     // Clear of the board agents' kiosks, and of the floor in front of them.
-    [-13.2, -9.8, 0],
-    [-12.6, 9.2, Math.PI / 2],
-    [-5.4, -9.8, 0],
+    [-11.2, -7.3, 0],
+    [-11.4, 6.6, Math.PI / 2],
+    [-5.2, -7.3, 0],
   ] as const
 ).map(([x, z, rotY], i) => ({ id: `beanbag-${i + 1}`, x, z, rotY, label: `Bean bag ${i + 1}`, beanbag: true }));
 
@@ -145,11 +145,11 @@ export type StationKind = 'issues' | 'pulls' | 'queue';
  */
 export const STATIONS: DeskDef[] = [
   // Between the plant in the north-west corner and the Issues board.
-  { id: 'station-issues', station: 'issues', x: -15.6, z: FLOOR.minZ + 1.3, rotY: Math.PI, label: 'Issues board' },
+  { id: 'station-issues', station: 'issues', x: -13.3, z: FLOOR.minZ + 1.3, rotY: Math.PI, label: 'Issues board' },
   // Between the task queue and the PR board.
-  { id: 'station-pulls', station: 'pulls', x: 0, z: FLOOR.minZ + 1.3, rotY: Math.PI, label: 'PR board' },
+  { id: 'station-pulls', station: 'pulls', x: 0.2, z: FLOOR.minZ + 1.3, rotY: Math.PI, label: 'PR board' },
   // Between the Issues board and the task queue.
-  { id: 'station-queue', station: 'queue', x: -7.8, z: FLOOR.minZ + 1.3, rotY: Math.PI, label: 'Task queue' },
+  { id: 'station-queue', station: 'queue', x: -7.6, z: FLOOR.minZ + 1.3, rotY: Math.PI, label: 'Task queue' },
 ];
 /** A board agent's kiosk: its top, and how far behind its middle (toward the wall) the agent stands. */
 export const KIOSK = { width: 0.8, depth: 0.5, height: 0.55, stand: 0.55 } as const;
@@ -161,9 +161,9 @@ export const STATION_AGENT: Record<StationKind, { name: string; color: string }>
 };
 
 /** The upstairs office: a glass-walled loft on posts in the south-east corner, looking down on the desks. */
-export const LOFT = { minX: 9, maxX: FLOOR.maxX, minZ: 8, maxZ: FLOOR.maxZ, y: 3, height: 2.8 } as const;
+export const LOFT = { minX: 6.5, maxX: FLOOR.maxX, minZ: 5.5, maxZ: FLOOR.maxZ, y: 3, height: 2.8 } as const;
 /** Its stairs climb east along the south wall and arrive at the loft's west door. */
-export const STAIRS = { fromX: 3, toX: LOFT.minX, minZ: 11.2, maxZ: FLOOR.maxZ, steps: 15 } as const;
+export const STAIRS = { fromX: 0.5, toX: LOFT.minX, minZ: FLOOR.maxZ - 1.8, maxZ: FLOOR.maxZ, steps: 15 } as const;
 
 /**
  * The meeting room: glass walls round the space under the boss office, from the loft's posts to the
@@ -171,8 +171,8 @@ export const STAIRS = { fromX: 3, toX: LOFT.minX, minZ: 11.2, maxZ: FLOOR.maxZ, 
  * MEETING_SEATS and server/meetings.ts). The glass stops under the loft's floor; the door is in the
  * north wall, facing the lounge.
  */
-export const MEETING_ROOM = { minX: LOFT.minX + 0.15, maxX: FLOOR.maxX, minZ: LOFT.minZ + 0.15, maxZ: FLOOR.maxZ, height: LOFT.y - 0.25, door: { x0: 10, x1: 11.4 } } as const;
-export const MEETING_TABLE = { x: 13.7, z: 10.5, width: 4.2, depth: 1.7, height: 0.76 } as const;
+export const MEETING_ROOM = { minX: LOFT.minX + 0.15, maxX: FLOOR.maxX, minZ: LOFT.minZ + 0.15, maxZ: FLOOR.maxZ, height: LOFT.y - 0.25, door: { x0: 7.5, x1: 8.9 } } as const;
+export const MEETING_TABLE = { x: 11.2, z: 8.0, width: 4.2, depth: 1.7, height: 0.76 } as const;
 /**
  * A laptop at the meeting table: its size next to the model's, and how far toward its chair it lies
  * from the place (x, z) it's at. With the place this far in from the table's edge, two open laptops
@@ -246,11 +246,11 @@ export const BOARDS = {
   // Side by side along the north wall, the way work goes: an issue goes on the task queue (the
   // whiteboard in the middle), and its worker's pull request comes out the other side. Each has its
   // board agent's kiosk just west of it (see STATIONS).
-  issues: { x: -11.7, y: 2.1, z: FLOOR.minZ + 0.08, rotY: 0, width: 6, height: 3, label: 'Issues' },
-  queue: { x: -3.9, y: 2.1, z: FLOOR.minZ + 0.08, rotY: 0, width: 6, height: 3, label: '📋 Task queue' },
-  pulls: { x: 3.9, y: 2.1, z: FLOOR.minZ + 0.08, rotY: 0, width: 6, height: 3, label: 'Pull Requests' },
+  issues: { x: -11.0, y: 2.1, z: FLOOR.minZ + 0.08, rotY: 0, width: 6, height: 3, label: 'Issues' },
+  queue: { x: -4.2, y: 2.1, z: FLOOR.minZ + 0.08, rotY: 0, width: 6, height: 3, label: '📋 Task queue' },
+  pulls: { x: 2.0, y: 2.1, z: FLOOR.minZ + 0.08, rotY: 0, width: 6, height: 3, label: 'Pull Requests' },
   // East wall, north of the lounge TV.
-  services: { x: FLOOR.maxX - 0.08, y: 2.1, z: -8.2, rotY: -Math.PI / 2, width: 6, height: 3, label: '🌐 Services' },
+  services: { x: FLOOR.maxX - 0.08, y: 2.1, z: -6.8, rotY: -Math.PI / 2, width: 6, height: 3, label: '🌐 Services' },
 } as const;
 
 /** The big TV on the east wall that shows whoever is screen sharing. */
@@ -260,11 +260,11 @@ export const TV = { x: FLOOR.maxX - 0.1, y: 2.2, z: 0, width: 6.4, height: 3.6 }
  * span between the middle two) and facing the desks: how busy the office's machine is, and how many
  * workers it runs of the most it takes.
  */
-export const MACHINE_MONITOR = { x: FLOOR.minX, y: 2.2, z: -6, width: 2.3, height: 1.3 } as const;
+export const MACHINE_MONITOR = { x: FLOOR.minX, y: 2.2, z: -5.6, width: 2.3, height: 1.3 } as const;
 /** The lounge jukebox, against the east wall south of the TV, facing into the room. `y` is its speaker. */
-export const JUKEBOX = { x: FLOOR.maxX - 0.42, y: 0.75, z: 5.4, width: 1.3, depth: 0.72, height: 1.85 } as const;
+export const JUKEBOX = { x: FLOOR.maxX - 0.42, y: 0.75, z: 3.95, width: 1.3, depth: 0.72, height: 1.85 } as const;
 /** The arcade cabinet, against the east wall between the jukebox and the loft, facing into the room. `width` runs along the wall. */
-export const CABINET = { x: FLOOR.maxX - 0.42, z: 7.05, width: 0.8, depth: 0.8, height: 1.9 } as const;
+export const CABINET = { x: FLOOR.maxX - 0.42, z: 5.05, width: 0.8, depth: 0.8, height: 1.9 } as const;
 
 /**
  * The bookshelf of the project's docs (every Markdown file in it, see shared/docs.ts): against the
@@ -273,21 +273,21 @@ export const CABINET = { x: FLOOR.maxX - 0.42, z: 7.05, width: 0.8, depth: 0.8, 
  */
 export const BOOKSHELF = { x: -6.5, z: FLOOR.maxZ - 0.21, width: 1.7, depth: 0.42, height: 2.3 } as const;
 
-export const SPAWN = { x: 8, z: 7 } as const;
+export const SPAWN = { x: 4.8, z: 4.6 } as const;
 
 /** The gong: on the north wall just past the elevator from the PR board, facing into the room. It rings when a PR merges. */
-export const GONG = { x: 11.8, z: FLOOR.minZ + 0.75, width: 1.9, height: 2.45 } as const;
+export const GONG = { x: 9.3, z: FLOOR.minZ + 0.75, width: 1.9, height: 2.45 } as const;
 
 /** Potted plants around the room: where each stands, and how big it is. */
 export const PLANTS: readonly (readonly [x: number, z: number, scale: number])[] = [
-  [-17.2, -12.2, 1.4],
-  [17.2, -12.2, 1.5],
-  [17.2, 12.2, 1.3],
-  [-17.2, 8.5, 1.2],
-  [14.2, -12.2, 1.1],
-  [-6, 0, 1],
-  [3.5, 0, 0.9],
-  [8.5, 5, 1.1],
+  [-14.7, -9.7, 1.4],
+  [14.7, -9.7, 1.5],
+  [14.7, 9.7, 1.3],
+  [-14.7, 7.2, 1.2],
+  [11.7, -9.7, 1.1],
+  [-5.2, 0, 1],
+  [2.4, 0, 0.9],
+  [5.4, 3.6, 1.1],
 ];
 
 /** A plant by the north wall east of the gong, in the way into the back office: put away once it's built. */
@@ -305,7 +305,7 @@ export function plantsAt(level: number): readonly (readonly [x: number, z: numbe
  * the lounge, facing into the room (+z). `width` and `height` are its writing surface, whose bottom
  * edge is `bottom` above the floor.
  */
-export const WHITEBOARD = { x: 5.4, z: -5.4, width: 4, height: 2.2, bottom: 0.5 } as const;
+export const WHITEBOARD = { x: 3.6, z: -4.6, width: 4, height: 2.2, bottom: 0.5 } as const;
 
 /**
  * The bottom floor of the building is its second storey: the street, and the open garage under the
@@ -343,8 +343,8 @@ export interface Opening {
 
 /** Windows you can see out of, and the loft's two, which sit higher up. */
 export const WINDOWS: Opening[] = [
-  ...[-14, -9, 1].map((u) => ({ wall: 'south' as const, u, width: 3, y0: 1.1, y1: 3.3 })),
-  ...[-9, -3, 3].map((u) => ({ wall: 'west' as const, u, width: 3, y0: 1.1, y1: 3.3 })),
+  ...[-12.2, -9, 1].map((u) => ({ wall: 'south' as const, u, width: 3, y0: 1.1, y1: 3.3 })),
+  ...[-8.2, -3, 3].map((u) => ({ wall: 'west' as const, u, width: 3, y0: 1.1, y1: 3.3 })),
   { wall: 'south', u: LOFT.minX + 2, width: 2.8, y0: LOFT.y + 0.9, y1: LOFT.y + 2.5 },
   { wall: 'east', u: (LOFT.minZ + LOFT.maxZ) / 2, width: 2.8, y0: LOFT.y + 0.9, y1: LOFT.y + 2.5 },
 ];
@@ -376,7 +376,7 @@ export const ASHTRAY = { x: -8.2, z: BALCONY.maxZ - 0.55 } as const;
  * with the ball teed up at `ball`, hit out over the railing at the hole across the street
  * (GOLF_HOLE). The golf bag leans on the wall behind it at `bag`, just short of the doors.
  */
-export const GOLF_TEE = { x: -6.75, z: 14.75, size: 1.5, ball: { x: -6.95, z: 14.75 }, bag: { x: -5.8, z: BALCONY.minZ + 0.28 } } as const;
+export const GOLF_TEE = { x: -6.75, z: BALCONY.minZ + 1.45, size: 1.5, ball: { x: -6.95, z: BALCONY.minZ + 1.45 }, bag: { x: -5.8, z: BALCONY.minZ + 0.28 } } as const;
 /**
  * The hole across the street, out past the far sidewalk where the neighbours leave a gap: its pin,
  * the green round it (`green` its radius) and the fairway leading up to it (x `fairway` wide, from
@@ -404,20 +404,20 @@ export function roofDrop(floors: number): number {
   return -streetBelow(Math.max(1, floors));
 }
 /** The DJ's stage, against the north edge west of the elevator, with the dance floor in front of it. */
-export const STAGE = { minX: -8, maxX: 2, minZ: FLOOR.minZ, maxZ: -9.2, height: 0.6 } as const;
+export const STAGE = { minX: -8, maxX: 2, minZ: FLOOR.minZ, maxZ: FLOOR.minZ + 3.8, height: 0.6 } as const;
 /** Where the DJ stands behind the decks, facing the dance floor (+z). */
-export const DJ_BOOTH = { x: -3, z: -11.3 } as const;
+export const DJ_BOOTH = { x: -3, z: FLOOR.minZ + 1.7 } as const;
 /** LED tiles, a meter each, lighting up with the music. */
-export const DANCE_FLOOR = { minX: -8, maxX: 2, minZ: -9.2, maxZ: -2.2 } as const;
+export const DANCE_FLOOR = { minX: -8, maxX: 2, minZ: STAGE.maxZ, maxZ: STAGE.maxZ + 7 } as const;
 /** The bar along the east side: its counter (x is its middle), with the bartender and the bottles behind it. */
-export const ROOF_BAR = { x: 12.95, minZ: -6, maxZ: 4, depth: 0.7, height: 1.1 } as const;
+export const ROOF_BAR = { x: FLOOR.maxX - 5.05, minZ: -6, maxZ: 4, depth: 0.7, height: 1.1 } as const;
 /** The fire pit in the lounge, in the south-west corner, with sofas round three sides of it. */
-export const FIRE_PIT = { x: -12, z: 8.2, r: 0.9 } as const;
+export const FIRE_PIT = { x: FLOOR.minX + 3.5, z: FLOOR.maxZ - 2.3, r: 0.9 } as const;
 /** Tall tables to stand at, between the elevator and the bar. */
 export const ROOF_TABLES: readonly { x: number; z: number }[] = [
-  { x: 6.6, z: 5.2 },
-  { x: 9.6, z: 8.8 },
-  { x: 6, z: 10.8 },
+  { x: 5.2, z: 4.2 },
+  { x: 11.0, z: 8.4 },
+  { x: 8.4, z: 8.8 },
 ];
 /** Sun loungers along the south edge, looking out over the street. */
 const LOUNGERS = [-2.2, 0.6, 3.4];
@@ -458,10 +458,10 @@ export interface SeatDef {
  */
 export const SEATING: SeatDef[] = [
   // The lounge couch, its back to the room, facing the TV.
-  { id: 'couch', label: '🛋️ Couch', x: 10.5, y: 0, z: 0, rotY: Math.PI / 2, places: [-1.2, 0, 1.2], hips: 0.5, depth: -0.05, out: 0.9, tv: true },
+  { id: 'couch', label: '🛋️ Couch', x: 5.6, y: 0, z: 0, rotY: Math.PI / 2, places: [-1.2, 0, 1.2], hips: 0.5, depth: -0.05, out: 0.9, tv: true },
   // Beanbags either side of the lounge, turned to the TV.
-  { id: 'lounge-beanbag-1', label: '🫘 Beanbag', x: 12.5, y: 0, z: 3.5, rotY: Math.atan2(TV.x - 12.5, TV.z - 3.5), places: [0], hips: 0.42, depth: -0.1, out: 1.2 },
-  { id: 'lounge-beanbag-2', label: '🫘 Beanbag', x: 14.5, y: 0, z: -3.4, rotY: Math.atan2(TV.x - 14.5, TV.z + 3.4), places: [0], hips: 0.42, depth: -0.1, out: 1.2 },
+  { id: 'lounge-beanbag-1', label: '🫘 Beanbag', x: 8.0, y: 0, z: 3.2, rotY: Math.atan2(TV.x - 8.0, TV.z - 3.2), places: [0], hips: 0.42, depth: -0.1, out: 1.2 },
+  { id: 'lounge-beanbag-2', label: '🫘 Beanbag', x: 10.2, y: 0, z: -3.0, rotY: Math.atan2(TV.x - 10.2, TV.z + 3.0), places: [0], hips: 0.42, depth: -0.1, out: 1.2 },
   // Up in the boss office: the couch against the east wall, and the chair at the big desk, facing the glass.
   { id: 'loft-couch', label: '🛋️ Couch', x: LOFT.maxX - 0.65, y: LOFT.y, z: (LOFT.minZ + LOFT.maxZ) / 2, rotY: -Math.PI / 2, places: [-0.5, 0.5], hips: 0.5, depth: -0.05, out: 0.9 },
   { id: 'boss-chair', label: "🪑 Boss's chair", x: (LOFT.minX + LOFT.maxX) / 2 + 0.5, y: LOFT.y, z: (LOFT.minZ + LOFT.maxZ) / 2 + 0.7, rotY: Math.PI, places: [0], hips: 0.62, depth: -0.05, out: -0.8, game: true },
@@ -527,7 +527,7 @@ export function seatHere(key: string, onRoof: boolean): SeatPlace | undefined {
  * The elevator: a shaft against the north wall, between the PR board and the gong, with its
  * doors facing into the room. Every floor has it in the same spot, so you step out where you got in.
  */
-export const ELEVATOR = { x: 8.5, width: 2.6, depth: 2.4, wall: 0.14, doorWidth: 1.4, doorHeight: 2.4 } as const;
+export const ELEVATOR = { x: 6.8, width: 2.6, depth: 2.4, wall: 0.14, doorWidth: 1.4, doorHeight: 2.4 } as const;
 /** Where the doors are: the front of the shaft. */
 export const ELEVATOR_FRONT = FLOOR.minZ + ELEVATOR.depth;
 /** The inside of the car, where you stand to ride. */
@@ -578,7 +578,7 @@ export interface PoleSpot {
  */
 export const POLES: readonly PoleSpot[] = [
   // Out in the open between the desks and the lounge, where you step out of the elevator.
-  { x: 6.8, z: 1.6, open: Math.PI },
+  { x: 4.4, z: 1.2, open: Math.PI },
 ];
 /** A pole's hole in the floor, the railing round it, and how far from the pole you hang on. */
 export const POLE = { hole: 0.68, rail: 0.9, grip: 0.4, radius: 0.055 } as const;
