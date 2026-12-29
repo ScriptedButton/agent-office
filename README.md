@@ -41,6 +41,7 @@ curl -fsSL https://raw.githubusercontent.com/AgentSystemLabs/agent-office/main/i
 - **Agents that manage agents.** Every worker can list, hire, message and send home the others, through an `agent-office` MCP server (Claude Code, Codex, OpenCode) or the `office-workers` command. Ask one to "send everyone whose PR merged home" and it does, deleting their worktrees and branches unless they hold unpushed work. A hire gets a complete scoped task; leave the model unset and the office picks one that fits. A worker that opens its pull request itself (`gh pr create`) shows it at its desk, and one the office missed can be told which is its own (`office-workers pr`). Desk workers are briefed to design, plan, test and verify, and a finished worktree task is challenged by a separate reviewer before a queue task is treated as done ([docs/agents.md](docs/agents.md#how-desk-workers-work)).
 - **Together.** Voice, chat, screen sharing on the lounge TV and a shared whiteboard.
 - **Docker.** **🐳 Docker** in the **☰** menu lists containers, images, volumes, networks and Compose projects on the office’s machine. Start, stop, pull, read logs and remove from there. The 2D view has the same window.
+- **Grok Build.** **☁️ Grok Build** in the **☰** menu (or **Ctrl+K**, or the ☁️ on the 2D view) lists existing Grok Build / Cursor cloud-agent tasks launched outside the office, including ones started from a Grok Build / Cursor session. **Connect** watches one; the office does not launch, follow up, steer, cancel, archive or delete those tasks. Desk workers stay separate.
 
 - **Other maps.** Turn the whole building into a castle: sit on a throne of iron blades while your workers line up before you when they're done, send new ones off through the Hand of the King, and watch their beards grow long and grey as they toil. Send one home and the Kingsguard runs up from the dungeon, marches it down the stairs and throws it in a cell, where it starves, dies and rots down to a skeleton. Or into a space station in orbit, the Earth turning outside its windows: you run it from the captain's chair on the bridge, and a worker sent home is marched to the airlock and blown out into space, to drift off past the observation windows with everyone who went before it. Or make a map of your own, with its own way of seeing workers off in JSON ([docs/maps.md](docs/maps.md)).
 
@@ -53,6 +54,7 @@ On the machine that runs the office:
 - **Node.js 20+**
 - At least one agent CLI, signed in as the user that runs the office: **Claude Code** (`claude`), **Codex** (`codex`), **OpenCode** (`opencode`), **Grok** (`grok`), **Muse** (`muse`), **DeepSeek Harness** (`dsh`), **Pi** (`pi`, 0.87.1+) or the **Cursor** CLI (`cursor-agent`). With [accounts](#add-users), everyone can sign in to their own Claude from the office instead.
 - **git**, and the **GitHub CLI** (`gh auth login`) for cloning repos and the issue and PR boards
+- **`CURSOR_API_KEY`**, if you list Grok Build tasks: the same key Cursor CLI workers can already use. It stays on the office machine
 
 ## Run locally
 
