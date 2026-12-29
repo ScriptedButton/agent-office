@@ -333,6 +333,11 @@ test('the toys on a floor, and letting go of them on leaving the floor or the of
   await b.take('welcome');
   await a.take('peer.join');
 
+  a.send({ t: 'extras.set', on: true });
+  for (const who of [a, b]) assert.equal((await who.take('extras')).state.on, true);
+  await a.take('toast', (m) => m.text.includes('extras on'));
+  await b.take('toast', (m) => m.text.includes('extras on'));
+
   a.send({ t: 'jukebox.skip' });
   assert.equal((await b.take('jukebox')).state.on, true);
   assert.match((await b.take('toast', (m) => m.text.startsWith('⏭️'))).text, /^⏭️ Cy skipped to “.+”$/);

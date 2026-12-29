@@ -74,8 +74,8 @@ export function installMaps(ctx: Ctx, core: CoreState, parts: MapsParts) {
     // What you hear: the office's fridge, or the hall's own windows and gong.
     sound.setHall(world.acoustics ? { bounds: plan().bounds, ...world.acoustics } : null);
     // The office's own: the holiday decorations round it and the street, the dog, the jukebox.
-    holiday.group.visible = inOffice() && !core.upTop;
-    parts.dog.root.visible = inOffice() && !!store.dog;
+    holiday.group.visible = store.extras.on && inOffice() && !core.upTop;
+    parts.dog.root.visible = store.extras.on && inOffice() && !!store.dog;
     parts.jukebox.playJukebox();
     boards.dressBoards(world);
     painted = -1;

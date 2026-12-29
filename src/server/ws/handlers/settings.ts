@@ -5,10 +5,12 @@ import { OPEN_CODE_MODEL_MAX } from '../../../shared/providers.js';
 import { MAX_WORKER_LIMIT, parseWorkerLimit } from '../../machine.js';
 import { OFFICE_MAP } from '../../../shared/maps/index.js';
 import { isThemePick } from '../../../shared/theme.js';
+import { ROOF } from '../../../shared/rooftop.js';
 import { PROMPTS, PROMPT_MAX, isPromptId } from '../../../shared/prompts.js';
 import type { SettingsClientMsg } from '../../../shared/protocol.js';
 import type { Ctx } from '../../office/context.js';
 import { str } from '../../office/input.js';
+import { carsChanged } from './car.js';
 import type { HandlerMap, ViewPieces } from './types.js';
 
 /** The floor's Services board: its own workers' web servers. */
@@ -97,6 +99,27 @@ export const settingsHandlers = {
       return;
     }
     mapNews(ctx, was, who);
+  },
+  'extras.set'(ctx, c, msg) {
+    const who = c.peer.name;
+    const on = msg.on === true;
+    if (on === ctx.extras.on) return;
+    ctx.extras.set(on, who);
+    ctx.toastAll(on ? `🎛️ ${who} turned the office extras on` : `🗂️ ${who} turned the office extras off`);
+    if (!on) {
+      for (const other of ctx.clients.values()) {
+        if (other.peer.floor === ROOF) {
+          const floor = [...ctx.floors.values()][0];
+          if (floor) ctx.goToFloor(other, floor);
+        }
+        delete other.peer.smoking;
+        delete other.peer.golfing;
+        delete other.peer.drink;
+        delete other.peer.throwing;
+        ctx.broadcast({ t: 'peer.update', peer: other.peer });
+        for (const floor of ctx.floors.values()) if (floor.garage.leave(other.id)) carsChanged(ctx, floor);
+      }
+    }
   },
   'leaveOnMerge.set'(ctx, c, msg) {
     const who = c.peer.name;

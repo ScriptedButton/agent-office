@@ -21,6 +21,7 @@ export const presenceHandlers = {
     ctx.toNeighbors(c, { t: 'peer.move', id: c.id, x: p.x, y: p.y, z: p.z, rotY: p.rotY, moving: p.moving }, true);
   },
   act(ctx, c, msg) {
+    if (!ctx.extras.on && (msg.drink !== undefined || typeof msg.smoke === 'boolean' || typeof msg.golf === 'boolean' || msg.throwing !== undefined)) return;
     if (msg.drink !== undefined) {
       // A drink from the rooftop bar, which stays up there.
       const drink = isDrink(msg.drink) && c.peer.floor === ROOF ? msg.drink : undefined;

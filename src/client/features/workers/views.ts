@@ -9,6 +9,7 @@ import { FLOOR, WING, beanbagsOut, deskBuilt, vacantSeats, wingMinZ, wingRowZ } 
 import { OFFICE_PLAN } from '../../../shared/maps';
 import { MEETING_PATTERNS } from '../../../shared/meetings';
 import type { WorkerInfo, WorkerTask } from '../../../shared/protocol';
+import { shownTheme } from '../../../shared/extras';
 import { workerPr } from '../../../shared/status';
 import type { Ctx } from '../../core/context';
 import type { CoreState } from '../../core/ctx';
@@ -123,7 +124,7 @@ export function installWorkerViews(ctx: Ctx, core: CoreState, parts: WorkerViews
         departures.vacate(w.deskId);
         sendoffs.vacate(w.deskId);
         const model = new Worker(w.name, w.color);
-        model.setCostume(store.theme.active);
+        model.setCostume(shownTheme(store.extras.on, store.theme.active));
         model.setOutfit(plan().agents.outfit === 'peasant' ? 'peasant' : null);
         model.setAge(ageOf(w));
         desk.seatAnchor.add(model.root);
@@ -153,7 +154,7 @@ export function installWorkerViews(ctx: Ctx, core: CoreState, parts: WorkerViews
         // Finished what it was on: a little spin and a puff of confetti.
         if (w.status === 'done' && (v.status === 'working' || v.status === 'needs_input')) {
           v.model.celebrate();
-          burstOver(w.deskId, 40);
+          if (store.extras.on) burstOver(w.deskId, 40);
         }
         v.status = w.status;
         v.acked = w.acked;
@@ -376,7 +377,7 @@ export function installWorkerViews(ctx: Ctx, core: CoreState, parts: WorkerViews
    * the decorations, the dog, your hands and your character, everyone else, and every worker.
    */
   function dressUp() {
-    const theme = store.theme.active;
+    const theme = shownTheme(store.extras.on, store.theme.active);
     holiday.set(theme);
     sky.setTheme(theme);
     parts.dog.setCostume(theme);
@@ -388,6 +389,7 @@ export function installWorkerViews(ctx: Ctx, core: CoreState, parts: WorkerViews
     ctx.world().herald?.person.setCostume(theme);
   }
   store.on('theme', dressUp);
+  store.on('extras', dressUp);
   store.on('usage', renderUsage);
   store.on('limits', renderLimits);
   // The reset countdowns tick down between reads.
@@ -399,6 +401,7 @@ export function installWorkerViews(ctx: Ctx, core: CoreState, parts: WorkerViews
     // Up and about in the castle: over wherever it is.
     const w = store.workerAtDesk(deskId);
     const v = w && parts.worlds.court()?.away(w.id) ? workerViews.get(w.id) : undefined;
+    if (!store.extras.on) return;
     if (v) {
       const at = v.model.root.position;
       return confetti.burst(at.x, at.y + 2.1, at.z, n);

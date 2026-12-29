@@ -22,6 +22,7 @@ export interface Body {
 export function blockerAt(b: Body, x: number, z: number, y: number, allowEscape = false): Collider | null {
   let hit: Collider | null = null;
   for (const c of b.colliders) {
+    if (c.off) continue;
     // Stood on top of it, or passing beneath it.
     if (y >= c.top - 0.05 || y + HEIGHT <= (c.bottom ?? 0)) continue;
     // A spawn or height change can leave the body overlapping a solid. Only
@@ -99,7 +100,7 @@ function touches(c: Collider, x: number, z: number, r: number): boolean {
 export function groundAt(colliders: Collider[], x: number, z: number, y: number, fences = true): number {
   let g = -Infinity;
   for (const c of colliders) {
-    if (c.top > 50 || y < c.top - 0.1 || c.top <= g || (c.fence && !fences)) continue;
+    if (c.off || c.top > 50 || y < c.top - 0.1 || c.top <= g || (c.fence && !fences)) continue;
     if (touches(c, x, z, RADIUS)) g = c.top;
   }
   return g;
@@ -109,6 +110,7 @@ export function groundAt(colliders: Collider[], x: number, z: number, y: number,
 export function ceilingAt(colliders: Collider[], x: number, z: number, y: number): number {
   let top = Infinity;
   for (const c of colliders) {
+    if (c.off) continue;
     const b = c.bottom ?? 0;
     if (b <= y + 0.1 || b >= top) continue;
     if (touches(c, x, z, RADIUS)) top = b;

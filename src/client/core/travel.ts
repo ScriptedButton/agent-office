@@ -117,6 +117,11 @@ export function installTravel(ctx: Ctx, core: CoreState, parts: TravelParts) {
    */
   function ride(to: string, keepWalking = false): void {
     // A map of its own has no elevator: straight there, and no roof or garage to go to.
+    if (to === ROOF && !store.extras.on) {
+      parts.walking.stopWalkingTo();
+      toast('Turn extras on in ⚙️ Settings to go up to the rooftop bar', 'warn');
+      return;
+    }
     if (!inOffice()) {
       if (to === ROOF || to === GARAGE) {
         parts.walking.stopWalkingTo();
@@ -274,7 +279,7 @@ export function installTravel(ctx: Ctx, core: CoreState, parts: TravelParts) {
     const world = ctx.world();
     world.group.visible = !up;
     // The holiday decorations are dressed round the office and the street below it, not up here.
-    holiday.group.visible = !up && inOffice();
+    holiday.group.visible = store.extras.on && !up && inOffice();
     if (r) r.group.visible = up;
     player.colliders = up ? r!.colliders : world.colliders;
     sky.setRoof(up, roofDrop(rooftop.roofFloors()));
