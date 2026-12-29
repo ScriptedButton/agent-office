@@ -4,6 +4,7 @@
 import type { Route } from '../router.js';
 import { agentRoutes } from './agents.js';
 import { authRoutes } from './auth.js';
+import { buildTaskRoutes } from './build-tasks.js';
 import { fileRoutes } from './files.js';
 import { githubRoutes } from './github.js';
 import { pageRoutes } from './pages.js';
@@ -34,6 +35,8 @@ export const routes: readonly Route[] = [
   fileRoutes.changedFile,
   fileRoutes.docs,
   searchRoutes.search,
+  buildTaskRoutes.list,
+  buildTaskRoutes.one,
   serviceRoutes.forwards,
   githubRoutes.github,
   pageRoutes.office,

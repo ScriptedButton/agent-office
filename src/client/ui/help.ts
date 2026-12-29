@@ -33,6 +33,7 @@ const WORK: readonly (readonly [string, string])[] = [
   ['M', 'Mute or unmute your mic in voice. ⚙️ Settings can have you join muted, for push to talk'],
   ['Ctrl+Space', 'Dictate: in a worker’s terminal or a prompt box, hold Ctrl+Space (or the 🎤) and talk, and what you said is typed in when you let go, for you to read over and send. A quick tap leaves it listening until you tap again. The browser does the listening (Chrome, Edge and Safari can), so there’s nothing to install'],
   ['🐳', 'Docker in the ☰ menu: containers, images, volumes, networks and Compose on the office’s machine. Start, stop, pull, read logs, remove'],
+  ['☁️', 'Grok Build in the ☰ menu: tasks launched outside the office. Connect to watch one; the office does not stop or rewrite it'],
   ['Tab', 'The ☰ menu, top right: every window, and what shows on screen. Pin what you use most to the top bar'],
   ['Esc', 'Close any window and get back to looking around'],
   ['Ctrl + [', 'Send Esc to a terminal instead, to close a menu like Claude’s /skills or interrupt Claude. ⎋ Esc in the terminal’s header does the same'],

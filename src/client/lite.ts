@@ -20,6 +20,7 @@ import { openBoard } from './ui/boards';
 import type { BoardActions } from './ui/github/prompts';
 import { openPull, routePullMessage } from './ui/pull';
 import { openQueue } from './ui/queue';
+import { openBuildTasks } from './ui/build-tasks';
 import { openDocker } from './ui/docker';
 import { takeDockerLogs } from './ui/docker-logs';
 import { openAsk } from './ui/ask';
@@ -327,6 +328,7 @@ $('btn-pulls').addEventListener('click', () => openBoard('pulls', net, boardActi
 $('btn-queue').addEventListener('click', () => openQueue(net, { openTerminal: openWorker }));
 $('btn-new').addEventListener('click', () => sendToWorker('✨ New task'));
 $('btn-docker').addEventListener('click', () => openDocker(net));
+$('btn-build').addEventListener('click', () => openBuildTasks());
 
 function renderNav() {
   const count = (id: string, n: number) => ($(id).querySelector('.n')!.textContent = n ? String(n) : '');

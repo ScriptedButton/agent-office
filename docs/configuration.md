@@ -62,3 +62,5 @@ agent-office tunnel [office@address | url] [--port <n>] [--office-port <n>] [--n
   the worker stops it. Given an SSH address it opens the tunnel to the office too.
   See docs/tunnel.md.
 ```
+
+`CURSOR_API_KEY` on the office machine lets the office list and watch existing Grok Build / Cursor cloud-agent tasks. The key stays on the server: it is never sent to the browser and is not logged.

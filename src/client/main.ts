@@ -40,6 +40,7 @@ import { installChat } from './features/chat';
 import { installClimbing } from './features/climbing';
 import { installCoffee } from './features/coffee';
 import { installDictation } from './features/dictation';
+import { installBuildTasks } from './features/build-tasks';
 import { installDocker } from './features/docker';
 import { installDog } from './features/dog';
 import { installEmotes } from './features/emotes';
@@ -182,6 +183,7 @@ installChat(ctx);
 parts.talk = installVoice(ctx, { tv: parts.tv });
 installDictation(ctx);
 parts.docker = installDocker(ctx);
+installBuildTasks(ctx);
 parts.hud = installHud(ctx, core, parts);
 
 // ---- Main loop ---------------------------------------------------------------------------------------
