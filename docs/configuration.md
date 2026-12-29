@@ -61,4 +61,14 @@ agent-office tunnel [office@address | url] [--port <n>] [--office-port <n>] [--n
   a worker starts there opens on the same port here, by itself, and closes when
   the worker stops it. Given an SSH address it opens the tunnel to the office too.
   See docs/tunnel.md.
+
+agent-office live [options]
+
+  A development office on the usual port (4600 unless --port says otherwise).
+  Leave it running on a clone that is on main: when a pull request merges,
+  it fetches origin/main, fast-forwards a clean checkout, rebuilds the client
+  if the page changed, and restarts the server on the same port if the server
+  changed. The open page reloads or reconnects. It does not move a dirty
+  checkout, a feature branch, or local commits. npm run office starts the same
+  thing. Options after live are the office's own (--port, --password, --home…).
 ```

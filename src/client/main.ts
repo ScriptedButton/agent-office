@@ -12,6 +12,7 @@ import { openCharacter } from './ui/character';
 import { elevatorPanelOpen } from './ui/elevator';
 import { onModelsProgress, preloadModels } from './world/models';
 import { loadingScreen } from './ui/loading';
+import { watchLive } from './shared/live';
 import { offerLite, touchOnly } from './ui/litesuggest';
 import { createCtx } from './core/ctx';
 import type { Parts } from './core/parts';
@@ -205,6 +206,8 @@ async function whoami() {
     // the welcome message says it too
   }
 }
+
+watchLive();
 
 void whoami().then(() => {
   const saved = loadProfile();
