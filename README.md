@@ -53,6 +53,7 @@ On the machine that runs the office:
 
 - **Node.js 20+**
 - At least one agent CLI, signed in as the user that runs the office: **Claude Code** (`claude`), **Codex** (`codex`), **OpenCode** (`opencode`), **Grok** (`grok`), **Muse** (`muse`), **DeepSeek Harness** (`dsh`), **Pi** (`pi`, 0.87.1+) or the **Cursor** CLI (`cursor-agent`). With [accounts](#add-users), everyone can sign in to their own Claude from the office instead.
+- Optional: a local [Strata](https://github.com/Niko1221/Strata) server. Start a model with `strata launch`, then start the office with `--strata` so Claude Code, Codex, OpenCode and Pi workers use that model. See [docs/agents.md](docs/agents.md#strata).
 - **git**, and the **GitHub CLI** (`gh auth login`) for cloning repos and the issue and PR boards
 - **`CURSOR_API_KEY`**, if you list Grok Build tasks: the same key Cursor CLI workers can already use. It stays on the office machine
 
@@ -89,6 +90,7 @@ agent-office ~/code/my-project              # use a project you already have as 
 agent-office --password 'correct horse'     # choose the password
 agent-office --port 4700
 agent-office --agent pi                     # default agent: claude, codex, opencode, grok, muse, dsh, pi or cursor-agent
+agent-office --strata                       # Claude Code, Codex, OpenCode and Pi workers use the local Strata model
 agent-office --no-open                      # print the sign-in link instead of opening a browser
 agent-office setup                          # the first-start walkthrough again (office stopped)
 ```
@@ -409,7 +411,7 @@ Every change to the app that lands on `main` is published as a GitHub release by
 ## More
 
 - [Features](docs/features.md): everything in the office, room by room
-- [Agents](docs/agents.md): Claude Code, Codex and OpenCode, models and effort, and the office's prompts
+- [Agents](docs/agents.md): Claude Code, Codex, OpenCode and the other harnesses, models and effort, Strata, and the office's prompts
 - [Configuration](docs/configuration.md): every command-line option, the live development office, and where the office keeps its data
 - [Maps](docs/maps.md): the castle, the space station, and making a map of your own
 - [Workers' servers on your own computer](docs/tunnel.md): `agent-office tunnel`, which opens every worker's web server on your computer by itself

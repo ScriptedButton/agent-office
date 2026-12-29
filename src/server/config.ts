@@ -133,6 +133,11 @@ Options:
                           Muse or DeepSeek Harness in the UI
       --dsh-profile <n>   DeepSeek Harness profile for its workers, over the ACP
                           server (default "acp", env AGENT_OFFICE_DSH_PROFILE)
+      --strata            Point Claude Code, Codex, OpenCode and Pi workers at a
+                          local Strata server (env AGENT_OFFICE_STRATA=1)
+      --strata-url <url>  Strata server root (default http://127.0.0.1:8080, env
+                          AGENT_OFFICE_STRATA_URL or STRATA_URL). The API key stays
+                          in STRATA_API_KEY and is never a flag
       --tls-cert <file>   Serve HTTPS with this certificate (PEM)
       --tls-key <file>    ...and this private key (PEM)
       --self-signed       Serve HTTPS with a generated self-signed certificate
@@ -231,6 +236,8 @@ export function loadConfig(argv: string[]): Config {
   let agentCmd = process.env.AGENT_OFFICE_AGENT || 'claude';
   let agentArgs: string[] = splitArgs(process.env.AGENT_OFFICE_AGENT_ARGS || '');
   let dshProfile = process.env.AGENT_OFFICE_DSH_PROFILE || 'acp';
+  let strata = process.env.AGENT_OFFICE_STRATA === '1';
+  let strataUrl = process.env.AGENT_OFFICE_STRATA_URL || process.env.STRATA_URL || '';
   let tlsCert = '';
   let tlsKey = '';
   let selfSigned = false;
@@ -276,6 +283,13 @@ export function loadConfig(argv: string[]): Config {
         break;
       case '--dsh-profile':
         dshProfile = takeValue(argv, i++, a);
+        break;
+      case '--strata':
+        strata = true;
+        break;
+      case '--strata-url':
+        strataUrl = takeValue(argv, i++, a);
+        strata = true;
         break;
       case '--tls-cert':
         tlsCert = takeValue(argv, i++, a);
@@ -425,6 +439,20 @@ export function loadConfig(argv: string[]): Config {
     tls = { cert: readFileSync(tlsCert, 'utf8'), key: readFileSync(tlsKey, 'utf8') };
   } else if (selfSigned) {
     tls = { cert: '', key: '' }; // filled in by ensureSelfSigned()
+  }
+
+  if (strata) {
+    process.env.AGENT_OFFICE_STRATA = '1';
+    if (strataUrl) {
+      try {
+        const parsed = new URL(strataUrl);
+        if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || parsed.username || parsed.password || !parsed.hostname) throw new Error('bad');
+      } catch {
+        console.error('agent-office: --strata-url must be an http(s) URL without a username or password');
+        process.exit(2);
+      }
+      process.env.AGENT_OFFICE_STRATA_URL = strataUrl;
+    }
   }
 
   return {

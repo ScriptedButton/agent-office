@@ -23,6 +23,10 @@ agent-office [dir] [options]
       --agent <cmd>       Default agent command (default "claude")
       --agent-args <str>  Extra args for the configured agent, e.g. "--model opus"
       --dsh-profile <n>   DeepSeek Harness profile over ACP (default "acp")
+      --strata            Point Claude Code, Codex, OpenCode and Pi at a local Strata server
+                          (env AGENT_OFFICE_STRATA=1). See [Agents](agents.md#strata)
+      --strata-url <url>  Strata server root (default http://127.0.0.1:8080, env
+                          AGENT_OFFICE_STRATA_URL or STRATA_URL). The key is STRATA_API_KEY
       --tls-cert <file>   Serve HTTPS with this cert…
       --tls-key <file>    …and key
       --self-signed       Serve HTTPS with a generated self-signed cert
