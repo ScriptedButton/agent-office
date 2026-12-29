@@ -260,7 +260,8 @@ export class TaskQueue {
       if (t.status !== 'running' || !t.workerId) continue;
       const w = byId.get(t.workerId);
       if (!w) this.finish(t, 'killed');
-      else if (FINISHED.has(w.status) && !(w.status === 'done' && this.events.holdFinish?.(w.id))) done = this.finish(t, w.status === 'done' ? 'done' : 'exited') || done;
+      else if (this.events.holdFinish?.(w.id)) continue;
+      else if (FINISHED.has(w.status)) done = this.finish(t, w.status === 'done' ? 'done' : 'exited') || done;
       else continue;
       changed = true;
     }
@@ -419,7 +420,8 @@ export class TaskQueue {
           pr: s.pr,
         };
         // Whatever was running died with the old office process; its worker comes back asleep at best.
-        if (t.status === 'running') {
+        // A task a review is still holding stays open, so the review can finish it after the restart.
+        if (t.status === 'running' && !(t.workerId && this.events.holdFinish?.(t.workerId))) {
           t.status = 'done';
           t.outcome = 'exited';
           t.finishedAt = Date.now();

@@ -229,6 +229,25 @@ export class Floor {
         ctx.pullsChanged(this);
       },
     );
+    // Reviews restore before the queue, so a task waiting on a review can stay open across a restart.
+    this.reviews = new AdversarialReviews(dataDir, {
+      list: () => this.workers.list(),
+      occupied: (deskId) => this.workers.deskOccupied(deskId),
+      spawn: (deskId, by, prompt, worktree, kind, provider, model, effort, _meeting, owner, reviewer) => this.workers.spawn(deskId, by, prompt, worktree, kind, provider, model, effort, undefined, owner, [], undefined, reviewer === true),
+      tell: (id, text) => {
+        const err = this.workers.prompt(id, text, REVIEW_BY);
+        if (err === 'Worker is not running') this.workers.resume(id, text);
+      },
+      ownerOf: (id) => this.workers.ownerOf(id),
+      toast: (text, level) => ctx.toast(this, text, level ?? 'info'),
+      promptText: (id) => ctx.prompts.text(id),
+      projectDir: def.dir,
+      provider: this.workers.officeDefault.provider,
+      wing: () => this.plan.wing,
+      fetchBase: () => this.workers.fetchBase(),
+      released: (id) => this.queue?.reconsider(id),
+    });
+
     // The 📋 task queue seats workers by itself: it watches the workers and links PRs from GitHub.
     this.queue = new TaskQueue(dataDir, this.workers, !!this.project.branch, {
       update: (state) => {
@@ -249,25 +268,7 @@ export class Floor {
         ctx.emit(this, { t: 'gong', why: 'queue' });
       },
       worktreeNote: () => officePrompt(ctx.prompts, 'queue.worktree'),
-      holdFinish: (id) => this.reviews?.holding(id) ?? false,
-    });
-
-    this.reviews = new AdversarialReviews(dataDir, {
-      list: () => this.workers.list(),
-      occupied: (deskId) => this.workers.deskOccupied(deskId),
-      spawn: (deskId, by, prompt, worktree, kind, provider, model, effort, _meeting, owner, reviewer) => this.workers.spawn(deskId, by, prompt, worktree, kind, provider, model, effort, undefined, owner, [], undefined, reviewer === true),
-      tell: (id, text) => {
-        const err = this.workers.prompt(id, text, REVIEW_BY);
-        if (err === 'Worker is not running') this.workers.resume(id, text);
-      },
-      ownerOf: (id) => this.workers.ownerOf(id),
-      toast: (text, level) => ctx.toast(this, text, level ?? 'info'),
-      promptText: (id) => ctx.prompts.text(id),
-      projectDir: def.dir,
-      provider: this.workers.officeDefault.provider,
-      wing: () => this.plan.wing,
-      fetchBase: () => this.workers.fetchBase(),
-      released: (id) => this.queue.reconsider(id),
+      holdFinish: (id) => this.reviews.holding(id),
     });
 
     // Meetings seat their own workers round the meeting room's table and run them round by round.
