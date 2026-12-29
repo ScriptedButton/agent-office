@@ -56,6 +56,8 @@ They're in `core/registry.ts`, and each is a field of `ctx`. Every registration 
 - **`workers/`** is the worker manager (`WorkerManager` in `workers/manager.ts`) and its pieces: worktrees, pull requests, tasks, terminals, ACP workers, and saving to `workers.json`. `src/server/workers.ts` re-exports it for the modules that imported it from there.
 - **`providers/`** holds one adapter per agent CLI (see [Adding an agent provider](#adding-an-agent-provider)).
 - **`tunnel/`** is `agent-office tunnel`, the one part that runs on someone's own computer instead of the office's: it asks the office for the workers' web servers (`/api/services`, in `http/routes/services.ts`) and listens on each one's port there. It imports nothing from the office but what the two say to each other (`tunnel/wire.ts`) and the cookie's name.
+- **`wizard/`** is `agent-office wizard`: a loopback-only desktop window for the office's own flags, the environment it reads, worker keys such as `CURSOR_API_KEY`, and start / stop / restart. It is not served to office visitors, and it does not go through the office HTTP routes or the browser protocol.
+- **`live/`** is `agent-office live` (and `npm run office`): a supervisor that keeps one development office on its usual port, fetches `origin/main`, and fast-forwards a clean `main` checkout. It rebuilds the client if the page changed and restarts the server in place if the server changed. Dirty trees, feature branches, and local commits are left alone. The page polls `/api/live` (`http/routes/live.ts`) and reloads when the client stamp changes (`src/client/shared/live.ts`).
 
 The rest of `src/server/` is a module per service or per thing a floor keeps (`dog.ts`, `jukebox.ts`, `queue.ts`, `meetings.ts`, `extras.ts`), made by the office or by each `Floor` (`floor.ts`). Extras (toys, holidays and lounge extras) are a building-wide setting, off by default; `features/extras/` hides them on the client.
 
@@ -84,6 +86,8 @@ Its HTTP routes, if it has any, go in `http/routes/`, and its tests in `tests/`.
 ## Adding an agent provider
 
 One adapter file in `src/server/providers/`, one entry in `PROVIDERS` in `src/server/providers/index.ts`, and one row in `src/shared/providers.ts` (its id in `AGENT_PROVIDERS`, its entry in `PROVIDER_META`). The typecheck fails until all three are there. Its row says which models and efforts it takes and how the hire dialog asks for them; one whose CLI lists its models gets a lister in `src/server/models.ts` too. What reads them, and the one place that still names providers one by one, are in [Provider seams](dsh-acp-integration.md#provider-seams).
+
+A local model server is not a provider. Strata lives in `src/server/strata.ts`; `PROVIDERS` wraps each adapter with `withStrata`, which points Claude Code, Codex, OpenCode and Pi at the server when the office was started with `--strata`. See [Agents](agents.md#strata).
 
 ## The size guard
 

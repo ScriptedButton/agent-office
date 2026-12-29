@@ -1,0 +1,30 @@
+/* Grok Build tasks launched outside the office */
+.build-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-right: 4px; }
+.build-tabs .btn { padding: 4px 10px; font-size: 13px; }
+.build-tabs .btn.on { background: var(--ink); color: #fff; }
+.build-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.build-row { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 3px solid var(--ink); border-radius: 14px; background: #fff; box-shadow: 0 3px 0 var(--ink); }
+.build-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ink); background: var(--muted); }
+.build-dot.good { background: var(--good); }
+.build-dot.warn { background: var(--warn); }
+.build-main { flex: 1; min-width: 0; }
+.build-title { font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.build-meta { font-size: 12px; font-weight: 700; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.build-row .build-actions { display: flex; gap: 4px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
+.build-row .build-actions .btn { padding: 3px 9px; font-size: 13px; }
+.build-empty { text-align: center; padding: 18px 8px; border: 3px dashed var(--muted); border-radius: 14px; }
+.build-empty p { margin: 0; font-weight: 800; }
+.build-empty .note { margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.build-lines { margin: 0; padding: 10px 12px; background: #1b1d2e; color: #e8e6e3; border-radius: 12px; font: 13px/1.45 ui-sans-serif, system-ui, sans-serif; white-space: pre-wrap; overflow: auto; max-height: min(50vh, 420px); }
+.build-line.tool { color: #9ad1ff; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+.build-line.status { color: #c8c4b8; font-size: 12px; font-weight: 700; }
+.build-detail .build-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.build-detail .build-actions .btn { text-decoration: none; color: inherit; }
+.build .note, .build-detail .note { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.modal.build-window header { flex-wrap: wrap; }
+@media (max-width: 640px) {
+  .build-row { flex-wrap: wrap; }
+  .build-row .build-actions { width: 100%; justify-content: flex-start; }
+  .modal.build-window header h2 { flex: 1 1 auto; }
+  .modal.build-window .build-tabs { order: 3; flex: 1 1 100%; margin-right: 0; }
+}

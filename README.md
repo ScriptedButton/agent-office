@@ -38,13 +38,14 @@ curl -fsSL https://raw.githubusercontent.com/AgentSystemLabs/agent-office/main/i
 - **You can't miss who needs you.** A worker that stops to ask you something lights a red beacon over its desk, puts a banner on your screen saying who and what for, and sounds an alarm. One that has finished jumps up and down and dings. Press **N** to go straight to whoever is waiting.
 - **From your phone, too.** `/lite` is the office in 2D: every worker and what it's waiting on, its terminal with the keys a phone keyboard lacks, and the boards. The 3D office offers it on a phone or a slow computer.
 - **GitHub on the walls.** Issues and pull requests hang on cork boards. Hand an issue to a worker, queue tasks, give a worker its own git worktree and open its PR with one key (if one gets deleted behind the office's back, the worker waits at its desk until you rebuild it). One task can span several projects: the worker gets a worktree of each, and a PR in each that links the others.
-- **Agents that manage agents.** Every worker can list, hire, message and send home the others, through an `agent-office` MCP server (Claude Code, Codex, OpenCode) or the `office-workers` command. Ask one to "send everyone whose PR merged home" and it does, deleting their worktrees and branches unless they hold unpushed work. A worker that opens its pull request itself (`gh pr create`) shows it at its desk, and one the office missed can be told which is its own (`office-workers pr`).
+- **Agents that manage agents.** Every worker can list, hire, message and send home the others, through an `agent-office` MCP server (Claude Code, Codex, OpenCode) or the `office-workers` command. Ask one to "send everyone whose PR merged home" and it does, deleting their worktrees and branches unless they hold unpushed work. A hire gets a complete scoped task; leave the model unset and the office picks one that fits. A worker that opens its pull request itself (`gh pr create`) shows it at its desk, and one the office missed can be told which is its own (`office-workers pr`). Desk workers are briefed to design, plan, test and verify, and a finished worktree task is challenged by a separate reviewer before a queue task is treated as done ([docs/agents.md](docs/agents.md#how-desk-workers-work)).
 - **Together.** Voice, chat, screen sharing on the lounge TV and a shared whiteboard.
 - **Docker.** **🐳 Docker** in the **☰** menu lists containers, images, volumes, networks and Compose projects on the office’s machine. Start, stop, pull, read logs and remove from there. The 2D view has the same window.
+- **Grok Build.** **☁️ Grok Build** in the **☰** menu (or **Ctrl+K**, or the ☁️ on the 2D view) lists existing Grok Build / Cursor cloud-agent tasks launched outside the office, including ones started from a Grok Build / Cursor session. **Connect** watches one; the office does not launch, follow up, steer, cancel, archive or delete those tasks. Desk workers stay separate.
 
 - **Other maps.** Turn the whole building into a castle: sit on a throne of iron blades while your workers line up before you when they're done, send new ones off through the Hand of the King, and watch their beards grow long and grey as they toil. Send one home and the Kingsguard runs up from the dungeon, marches it down the stairs and throws it in a cell, where it starves, dies and rots down to a skeleton. Or into a space station in orbit, the Earth turning outside its windows: you run it from the captain's chair on the bridge, and a worker sent home is marched to the airlock and blown out into space, to drift off past the observation windows with everyone who went before it. Or make a map of your own, with its own way of seeing workers off in JSON ([docs/maps.md](docs/maps.md)).
 
-The office opens on the work: desks, boards, meetings, the whiteboard, docs, chat and voice. Toys, holidays and lounge extras (the arcade, the jukebox, golf, the dog, coffee, the rooftop bar, the cars) stay hidden until someone turns **Extras** on under **⚙️ → Building**. The lounge seats and the screen-share TV stay either way. See [docs/features.md](docs/features.md).
+The office opens on the work: desks, boards, meetings, the whiteboard, docs, chat and voice. Toys, holidays and lounge extras (the arcade, the jukebox, golf, the dog, coffee, the rooftop bar, the cars) stay hidden until someone turns **Extras** on under **⚙️ → Building**. The lounge seats, the screen-share TV and the aquarium stay either way. See [docs/features.md](docs/features.md).
 
 ## Requirements
 
@@ -52,7 +53,9 @@ On the machine that runs the office:
 
 - **Node.js 20+**
 - At least one agent CLI, signed in as the user that runs the office: **Claude Code** (`claude`), **Codex** (`codex`), **OpenCode** (`opencode`), **Grok** (`grok`), **Muse** (`muse`), **DeepSeek Harness** (`dsh`), **Pi** (`pi`, 0.87.1+) or the **Cursor** CLI (`cursor-agent`). With [accounts](#add-users), everyone can sign in to their own Claude from the office instead.
+- Optional: a local [Strata](https://github.com/Niko1221/Strata) server. Start a model with `strata launch`, then start the office with `--strata` so Claude Code, Codex, OpenCode and Pi workers use that model. See [docs/agents.md](docs/agents.md#strata).
 - **git**, and the **GitHub CLI** (`gh auth login`) for cloning repos and the issue and PR boards
+- **`CURSOR_API_KEY`**, if you list Grok Build tasks: the same key Cursor CLI workers can already use. It stays on the office machine
 
 ## Run locally
 
@@ -87,9 +90,13 @@ agent-office ~/code/my-project              # use a project you already have as 
 agent-office --password 'correct horse'     # choose the password
 agent-office --port 4700
 agent-office --agent pi                     # default agent: claude, codex, opencode, grok, muse, dsh, pi or cursor-agent
+agent-office --strata                       # Claude Code, Codex, OpenCode and Pi workers use the local Strata model
 agent-office --no-open                      # print the sign-in link instead of opening a browser
 agent-office setup                          # the first-start walkthrough again (office stopped)
+agent-office wizard                         # desktop window for the same settings, keys and restart
 ```
+
+`agent-office wizard` opens a local window on this computer. It walks through the folders, port, password, `CURSOR_API_KEY` and the other environment the office reads, and the command-line options below. From that window you can start, stop or restart the office. Secrets stay in this user's config folder and are never shown in full. The wizard is not a page office visitors can open. Saved settings apply the next time the office starts, including a plain `agent-office`.
 
 Every option is in [docs/configuration.md](docs/configuration.md). Choosing models and providers per worker is in [docs/agents.md](docs/agents.md).
 
@@ -388,10 +395,13 @@ The full list is in [docs/controls.md](docs/controls.md).
 
 ```bash
 npm install
+npm run office       # one office on :4600 that follows main (see below)
 npm run dev          # Vite with hot reload on :5173, the server on :4600 (password: dev)
 npm run typecheck
 npm test
 ```
+
+To try merged pull requests, leave `npm run office` running on a clone that is on `main`. It stays on port 4600. About every eight seconds it fetches `origin/main`; when a pull request has landed and the checkout is clean, it fast-forwards, rebuilds the client if the page changed, and restarts the server in place if the server changed. The open page reloads or reconnects on the same port. You do not rebuild, stop, start, or switch ports. Uncommitted edits, a feature branch, or local commits are left alone. The same command also rebuilds when you edit files in this checkout. `npm run dev` is still there for Vite's hot reload while you work on a branch.
 
 Server edits restart the server, not the workers. After changing `ptyhost.ts`, bump `PTY_PROTOCOL` in `ptys.ts` so the next server replaces the PTY host.
 
@@ -404,8 +414,8 @@ Every change to the app that lands on `main` is published as a GitHub release by
 ## More
 
 - [Features](docs/features.md): everything in the office, room by room
-- [Agents](docs/agents.md): Claude Code, Codex and OpenCode, models and effort, and the office's prompts
-- [Configuration](docs/configuration.md): every command-line option, and where the office keeps its data
+- [Agents](docs/agents.md): Claude Code, Codex, OpenCode and the other harnesses, models and effort, Strata, and the office's prompts
+- [Configuration](docs/configuration.md): every command-line option, the live development office, and where the office keeps its data
 - [Maps](docs/maps.md): the castle, the space station, and making a map of your own
 - [Workers' servers on your own computer](docs/tunnel.md): `agent-office tunnel`, which opens every worker's web server on your computer by itself
 - [AWS reference](docs/aws.md): Tailscale, service tunnels, upgrades, and everything `deploy/aws.sh` does

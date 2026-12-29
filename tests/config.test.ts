@@ -51,6 +51,23 @@ test('--no-open leaves the browser alone', (t) => {
   assert.equal(load(t, '--no-open').open, false);
 });
 
+test('--strata turns the local model on, and --strata-url refuses a URL with a password', (t) => {
+  const previous = process.env.AGENT_OFFICE_STRATA;
+  const previousUrl = process.env.AGENT_OFFICE_STRATA_URL;
+  t.after(() => {
+    if (previous === undefined) delete process.env.AGENT_OFFICE_STRATA;
+    else process.env.AGENT_OFFICE_STRATA = previous;
+    if (previousUrl === undefined) delete process.env.AGENT_OFFICE_STRATA_URL;
+    else process.env.AGENT_OFFICE_STRATA_URL = previousUrl;
+  });
+  delete process.env.AGENT_OFFICE_STRATA;
+  load(t, '--strata');
+  assert.equal(process.env.AGENT_OFFICE_STRATA, '1');
+  load(t, '--strata-url', 'http://127.0.0.1:8095');
+  assert.equal(process.env.AGENT_OFFICE_STRATA_URL, 'http://127.0.0.1:8095');
+  assert.throws(() => load(t, '--strata-url', 'http://user:secret@127.0.0.1:8080'), /exit 2: agent-office: --strata-url/);
+});
+
 test('TURN servers come from --turn and from AGENT_OFFICE_TURN', (t) => {
   const previous = process.env.AGENT_OFFICE_TURN;
   process.env.AGENT_OFFICE_TURN = ' turn:office:p%40ss@office.example.com:3478  turn:office:p%40ss@office.example.com:3478?transport=tcp ';

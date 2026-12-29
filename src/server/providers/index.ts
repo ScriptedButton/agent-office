@@ -10,20 +10,21 @@ import { grok } from './grok.js';
 import { muse } from './muse.js';
 import { opencode } from './opencode.js';
 import { pi } from './pi.js';
+import { withStrata } from '../strata.js';
 import type { SomeAdapter } from './types.js';
 
 export type { LaunchPlan, ProviderAdapter, ProviderFloor, SomeAdapter } from './types.js';
 
 export const PROVIDERS: Record<AgentProvider, SomeAdapter> = {
-  claude,
-  opencode,
-  codex,
-  grok,
-  muse,
-  dsh,
-  pi,
-  cursor,
-  custom,
+  claude: withStrata(claude),
+  opencode: withStrata(opencode),
+  codex: withStrata(codex),
+  grok: withStrata(grok),
+  muse: withStrata(muse),
+  dsh: withStrata(dsh),
+  pi: withStrata(pi),
+  cursor: withStrata(cursor),
+  custom: withStrata(custom),
 };
 
 /** The hook route /hooks/`route` serves, when it's one (see ProviderAdapter.hook). */

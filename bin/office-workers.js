@@ -16,8 +16,10 @@ const USAGE = `Usage:
                                                 branch and pull request (merged = free to go home)
   office-workers hire [options] <<'EOF'         hire a worker at a free desk; its task on stdin
   …the task…                                    (or --prompt "…"). Options: --provider <name>
-  EOF                                           --model <m> --effort <e> --desk <id> --issue <n>
-                                                --no-worktree
+  EOF                                           --model <m> --effort <e> --job <kind> --desk <id>
+                                                --issue <n> --no-worktree. job is review, design,
+                                                mechanical or implement: picks a model when none
+                                                was named. Give each hire a complete scoped task.
   office-workers home <name|id>... [--cleanup auto|keep|worktree|all]
                                                 send workers home. auto (the default) deletes each
                                                 one's worktree and branch unless they hold work
@@ -31,6 +33,7 @@ const USAGE = `Usage:
                                                 desk, from the worker's own branch, or by a Claude
                                                 Code worker running gh pr create
   office-workers pr --none [--worker <name|id>] take that pull request off the worker again
+  office-workers verdict <<'EOF'               the office reviewer submits APPROVED or CHANGES REQUESTED
   office-workers mcp                            serve these as MCP tools on stdio`;
 
 /** A mistake in how the command was called: the usage is shown with it. */
@@ -42,9 +45,9 @@ export const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 /** How long the office may take to come back when it's restarting (a dev reload, an upgrade). */
 const RETRY_MS = 6000;
 /** Sending several workers home waits on git for each; hiring may fetch from GitHub first. */
-const TIMEOUT_MS = { list: 15_000, tell: 15_000, pr: 45_000, hire: 90_000, home: 300_000 };
+const TIMEOUT_MS = { list: 15_000, tell: 15_000, pr: 45_000, hire: 90_000, home: 300_000, verdict: 15_000 };
 /** Where each call goes, under /office/workers. */
-const PATHS = { list: '', hire: '', home: '/home', tell: '/tell', pr: '/pr' };
+const PATHS = { list: '', hire: '', home: '/home', tell: '/tell', pr: '/pr', verdict: '/verdict' };
 
 /**
  * Reads `--flag value` and `--flag=value` options, and the words that aren't options.
@@ -104,6 +107,11 @@ export function parseArgs(argv) {
     if (cleanup !== undefined && !CLEANUPS.includes(String(cleanup))) throw new UsageError(`--cleanup is one of ${CLEANUPS.join(', ')}`);
     return { cmd: 'home', workers: words, merged, ...(cleanup !== undefined ? { cleanup } : {}), json: opts['--json'] === true };
   }
+  if (cmd === 'verdict') {
+    const { opts, words } = options(rest, ['--prompt'], []);
+    if (words.length) throw new UsageError(`verdict takes no arguments (got ${words.join(' ')})`);
+    return { cmd: 'verdict', ...(opts['--prompt'] !== undefined ? { prompt: opts['--prompt'] } : {}) };
+  }
   if (cmd === 'tell') {
     const { opts, words } = options(rest, ['--prompt'], []);
     if (words.length !== 1) throw new UsageError('tell takes one worker, its name or id, with the prompt on stdin or --prompt "…"');
@@ -117,7 +125,7 @@ export function parseArgs(argv) {
     return { cmd: 'pr', ...(none ? { unlink: true } : { pr: words[0] }), ...(opts['--worker'] !== undefined ? { worker: String(opts['--worker']).trim() } : {}), json: opts['--json'] === true };
   }
   if (cmd === 'hire') {
-    const { opts, words } = options(rest, ['--prompt', '--provider', '--model', '--effort', '--desk', '--issue'], ['--no-worktree', '--json']);
+    const { opts, words } = options(rest, ['--prompt', '--provider', '--model', '--effort', '--job', '--desk', '--issue'], ['--no-worktree', '--json']);
     if (words.length) throw new UsageError(`Unexpected argument: ${words[0]} (give the task on stdin or with --prompt)`);
     /** @type {Record<string, unknown>} */
     const out = { cmd: 'hire', json: opts['--json'] === true };
@@ -129,6 +137,11 @@ export function parseArgs(argv) {
     if (opts['--effort'] !== undefined) {
       if (!EFFORTS.includes(String(opts['--effort']))) throw new UsageError(`--effort is one of ${EFFORTS.join(', ')}`);
       out.effort = opts['--effort'];
+    }
+    if (opts['--job'] !== undefined) {
+      const jobs = ['review', 'design', 'mechanical', 'implement'];
+      if (!jobs.includes(String(opts['--job']))) throw new UsageError(`--job is one of ${jobs.join(', ')}`);
+      out.job = opts['--job'];
     }
     if (opts['--issue'] !== undefined) {
       const n = /^#?(\d+)$/.exec(String(opts['--issue']).trim());
@@ -283,7 +296,8 @@ export const TOOLS = [
     title: 'Hire a worker',
     description:
       'Hires a new coding agent (a worker) at a free desk in Agent Office to do a task. It starts right away, in its own git worktree on a fresh branch unless worktree is false, ' +
-      'and knows nothing but the prompt: make it complete (what to change and where, how to check it, and to open a pull request).',
+      'and knows nothing but the prompt: make it complete and scoped (what to change, which files it owns, how to check it, and to open a pull request). ' +
+      'Split independent work into one hire per piece. Leave model unset to let the office pick one that fits the task; pass job (review, design, mechanical, implement) when the prompt itself does not make that clear.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -294,6 +308,7 @@ export const TOOLS = [
         worktree: { type: 'boolean', description: 'Its own git worktree and branch (default true in a git checkout).' },
         desk: { type: 'string', description: 'A desk or bean bag id (desk-3). Default: the next free one.' },
         issue: { type: 'integer', minimum: 1, description: 'The GitHub issue it works on, assigned when it starts.' },
+        job: { type: 'string', enum: ['review', 'design', 'mechanical', 'implement'], description: 'What kind of work it is, so the office can pick a model when none was named.' },
       },
       required: ['prompt'],
       additionalProperties: false,
@@ -358,13 +373,25 @@ export const TOOLS = [
     },
     annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
+  {
+    name: 'submit_verdict',
+    title: 'Submit a review verdict',
+    description: 'The office reviewer submits APPROVED or CHANGES REQUESTED for the round it was hired for. Other workers cannot submit a verdict.',
+    inputSchema: {
+      type: 'object',
+      properties: { text: { type: 'string', description: 'The verdict, first line APPROVED or CHANGES REQUESTED, then findings.' } },
+      required: ['text'],
+      additionalProperties: false,
+    },
+    annotations: { destructiveHint: false, openWorldHint: false },
+  },
 ];
 
 const INSTRUCTIONS =
   "You work in Agent Office, where coding agents (the office's workers) sit at desks, each usually in its own git worktree and branch. These tools are the way to see and manage " +
   'the other agents: whenever you are asked about the agents or workers (who is working on what, whose pull request merged, hiring one, sending them home), use them, ' +
   "rather than looking for the agents with git, ps or HTTP calls. list_workers says where each one's pull request stands (merged: true means it merged), hire_worker " +
-  'puts a new agent to work, send_home sends agents home and deletes their worktrees and branches, tell_worker gives one a prompt, and link_pr says which pull request is a ' +
+  'puts a new agent to work on a complete scoped task (split independent work; leave model unset for the office to pick), send_home sends agents home and deletes their worktrees and branches, tell_worker gives one a prompt, and link_pr says which pull request is a ' +
   "worker's when list_workers does not show it. Everyone in the office sees who did what. " +
   'The office-workers command on your PATH does the same from a shell.';
 
@@ -387,6 +414,10 @@ async function runTool(name, args, io) {
     return { text: `Told ${answer.worker?.name ?? a.worker}.` };
   }
   if (name === 'link_pr') return { text: formatLinked(await call('pr', a, io)) };
+  if (name === 'submit_verdict') {
+    await call('verdict', { text: a.text }, io);
+    return { text: 'Verdict submitted.' };
+  }
   throw new Error(`Unknown tool: ${name}`);
 }
 
@@ -504,6 +535,13 @@ export async function main(argv, io = {}) {
       const answer = await call('home', { ...(cmd.merged ? { merged: true } : { workers: cmd.workers }), ...(cmd.cleanup ? { cleanup: cmd.cleanup } : {}) }, ctx);
       out(cmd.json ? JSON.stringify(answer, null, 2) : formatHome(answer, cmd.merged));
       return (answer.results ?? []).some((r) => r.error) ? 1 : 0;
+    }
+    if (cmd.cmd === 'verdict') {
+      const text = (await prompt()).trim();
+      if (!text) throw new UsageError('The verdict is empty');
+      await call('verdict', { text }, ctx);
+      out('Verdict submitted.');
+      return 0;
     }
     if (cmd.cmd === 'tell') {
       const text = (await prompt()).trim();

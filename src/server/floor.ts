@@ -27,6 +27,7 @@ import { landedWork, landedWorkers, type Landed } from './leave-on-merge.js';
 import type { Ledger } from './usage.js';
 import type { Capacity } from './machine.js';
 import { officePrompt, type PromptSource } from './prompts.js';
+import { AdversarialReviews, REVIEW_BY } from './adversarial.js';
 
 type ToastLevel = 'info' | 'warn' | 'error';
 
@@ -126,6 +127,8 @@ export class Floor {
   readonly whiteboard: Whiteboard;
   /** The meeting room, where workers work through a question together (see meetings.ts). */
   readonly meetings: MeetingRoom;
+  /** Hires a reviewer when a desk worker finishes, and holds the task until that review settles. */
+  readonly reviews: AdversarialReviews;
   /** The bookshelf: the project's Markdown files (see docs.ts). */
   readonly docs: Docs;
   /** Settles once the workers whose terminals outlived the last office are picked back up, and the rest woken. */
@@ -178,6 +181,7 @@ export class Floor {
         update: (worker) => {
           ctx.emit(this, { t: 'worker.update', worker });
           // Still being built: the first updates come from waking the workers already at their desks.
+          this.reviews?.onWorker(worker);
           this.queue?.onWorker(worker);
           this.meetings?.onWorker(worker);
           this.dog.onWorker(worker);
@@ -194,6 +198,7 @@ export class Floor {
           ctx.emit(this, { t: 'worker.remove', workerId, ...(jail ? { jail } : {}) });
           this.queue?.onWorkerGone(workerId);
           this.meetings?.onWorkerGone(workerId);
+          this.reviews?.onWorkerGone(workerId);
           this.dog.onWorkerGone(workerId);
           ctx.workerChanged(this, workerId);
         },
@@ -227,6 +232,25 @@ export class Floor {
         ctx.pullsChanged(this);
       },
     );
+    // Reviews restore before the queue, so a task waiting on a review can stay open across a restart.
+    this.reviews = new AdversarialReviews(dataDir, {
+      list: () => this.workers.list(),
+      occupied: (deskId) => this.workers.deskOccupied(deskId),
+      spawn: (deskId, by, prompt, worktree, kind, provider, model, effort, _meeting, owner, reviewer) => this.workers.spawn(deskId, by, prompt, worktree, kind, provider, model, effort, undefined, owner, [], undefined, reviewer === true),
+      tell: (id, text) => {
+        const err = this.workers.prompt(id, text, REVIEW_BY);
+        if (err === 'Worker is not running') this.workers.resume(id, text);
+      },
+      ownerOf: (id) => this.workers.ownerOf(id),
+      toast: (text, level) => ctx.toast(this, text, level ?? 'info'),
+      promptText: (id) => ctx.prompts.text(id),
+      projectDir: def.dir,
+      provider: this.workers.officeDefault.provider,
+      wing: () => this.plan.wing,
+      fetchBase: () => this.workers.fetchBase(),
+      released: (id) => this.queue?.reconsider(id),
+    });
+
     // The 📋 task queue seats workers by itself: it watches the workers and links PRs from GitHub.
     this.queue = new TaskQueue(dataDir, this.workers, !!this.project.branch, {
       update: (state) => {
@@ -247,6 +271,7 @@ export class Floor {
         ctx.emit(this, { t: 'gong', why: 'queue' });
       },
       worktreeNote: () => officePrompt(ctx.prompts, 'queue.worktree'),
+      holdFinish: (id) => this.reviews.holding(id),
     });
 
     // Meetings seat their own workers round the meeting room's table and run them round by round.
@@ -312,6 +337,9 @@ export class Floor {
     this.jukebox = new Jukebox(dataDir);
     this.whiteboard = new Whiteboard(dataDir);
     this.ready = this.workers.start();
+    void this.ready.then(() => {
+      for (const w of this.workers.list()) this.reviews.onWorker(w);
+    });
 
     void this.github.refresh();
     // A floor with people on it, or work under way, keeps its boards fresh; the others check in now and then.
@@ -419,6 +447,7 @@ export class Floor {
     this.github.stop();
     this.queue.shutdown();
     this.meetings.shutdown();
+    this.reviews.shutdown();
     this.changes.stop();
     this.whiteboard.flush();
     this.workers.shutdown(keep);

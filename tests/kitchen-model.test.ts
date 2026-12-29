@@ -7,9 +7,9 @@ import { openModel } from './glb';
 // three parts it's made of, by name, the materials it paints, and the old code-built kitchen's footprint,
 // which the office's colliders, sounds and holiday pumpkins are placed by.
 //
-// The model faces +z like every other; kitchen.ts stands it at x -14.5, z 12.2 turned round to face into
+// The model faces +z like every other; kitchen.ts stands it at x -12.0, z 9.7 turned round to face into
 // the room, so what's at +x here ends up on the west side. That's why the machine is at +1.2 and the
-// fridge at -3.2: in the office they land at x -15.7 and -11.3, where the old ones stood.
+// fridge at -3.2: in the office they land at x -13.2 and -8.8, where the kitchen stands.
 
 const kitchen = openModel('kitchen');
 const { gltf, nodes, byName } = kitchen;

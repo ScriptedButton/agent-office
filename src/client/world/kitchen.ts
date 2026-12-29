@@ -30,7 +30,7 @@ const COLORS: Record<string, string> = {
 
 export function buildKitchen(): Kitchen {
   const group = new THREE.Group();
-  const interactable: Interactable = { kind: 'coffee', x: -15.7, z: 10.9, radius: 1.4 };
+  const interactable: Interactable = { kind: 'coffee', x: -13.2, z: 8.4, radius: 1.4 };
   const kitchen = model('kitchen');
   if (kitchen) {
     const paint = palette(COLORS);
@@ -42,12 +42,12 @@ export function buildKitchen(): Kitchen {
     if (machine) machine.userData.interact = interactable;
   }
   // Modelled facing +z like everything else; against the south wall it turns round to face into the
-  // room, which puts the machine at x -15.7 and the fridge at x -11.3.
-  group.position.set(-14.5, 0, 12.2);
+  // room, which puts the machine at x -13.2 and the fridge at x -8.8.
+  group.position.set(-12.0, 0, 9.7);
   group.rotation.y = Math.PI;
   const colliders: Collider[] = [
-    { minX: -17, maxX: -12, minZ: 11.7, maxZ: 12.7, top: 1.03 },
-    { minX: -11.85, maxX: -10.75, minZ: 11.7, maxZ: 12.7, top: 2.2 },
+    { minX: -14.5, maxX: -9.5, minZ: 9.2, maxZ: 10.2, top: 1.03 },
+    { minX: -9.35, maxX: -8.25, minZ: 9.2, maxZ: 10.2, top: 2.2 },
   ];
   return { group, colliders, interactable };
 }
@@ -56,8 +56,8 @@ export function buildKitchen(): Kitchen {
 export const kitchen: Fixture = (site) => {
   const built = buildKitchen();
   // Counter, coffee machine and fridge, in front of the south wall.
-  site.wall('south', -14.5, 0.55, 5.1, 1.1);
-  site.wall('south', -15.7, 0.9, 0.6, 1.8);
-  site.wall('south', -11.3, 1.1, 1.1, 2.2);
+  site.wall('south', -12.0, 0.55, 5.1, 1.1);
+  site.wall('south', -13.2, 0.9, 0.6, 1.8);
+  site.wall('south', -8.8, 1.1, 1.1, 2.2);
   return { group: built.group, colliders: built.colliders, interactables: [built.interactable] };
 };

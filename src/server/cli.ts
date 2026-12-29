@@ -22,8 +22,18 @@ if (argv[0] === 'tunnel') {
   const { tunnelCommand } = await import('./tunnel/index.js');
   process.exit(await tunnelCommand(argv.slice(1)));
 }
+if (argv[0] === 'wizard') {
+  const { wizardCommand } = await import('./wizard/index.js');
+  process.exit(await wizardCommand(argv.slice(1)));
+}
+if (argv[0] === 'live') {
+  const { liveCommand } = await import('./live/run.js');
+  process.exit(await liveCommand(argv.slice(1)));
+}
 
-const cfg = loadConfig(argv);
+const { applySavedLaunch } = await import('./wizard/apply.js');
+const launched = applySavedLaunch(argv);
+const cfg = loadConfig(launched);
 await ensureSelfSigned(cfg);
 const { interactive, welcome } = await import('./setup.js');
 const atTerminal = interactive();

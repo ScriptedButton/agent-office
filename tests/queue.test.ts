@@ -34,10 +34,10 @@ function fixture(defaultProvider: AgentProvider = 'claude') {
   };
   const queues: TaskQueue[] = [];
   let emptied = 0;
-  const open = (room?: () => number, worktrees = false) => {
+  const open = (room?: () => number, worktrees = false, holdFinish?: (id: string) => boolean) => {
     const queue = new TaskQueue(dir, manager, worktrees, {
       update() {}, toast() {}, claimIssue: async () => undefined,
-      refreshGitHub() {}, hiringPaused: () => undefined, emptied: () => emptied++, room,
+      refreshGitHub() {}, hiringPaused: () => undefined, emptied: () => emptied++, room, holdFinish,
     });
     queues.push(queue);
     return queue;
@@ -401,6 +401,35 @@ test("a queue that has nowhere to seat anyone doesn't fetch", (t) => {
   t.after(() => { q.shutdown(); rmSync(dir, { recursive: true, force: true }); });
   q.add('Fix login', 'Tester');
   assert.equal(fetches, 0);
+});
+
+test('a task waiting on review stays open across restart, and the review can hold it again', (t) => {
+  const f = fixture(); t.after(() => f.close());
+  const held = new Set<string>();
+  const hold = (id: string) => held.has(id);
+  const q = f.open(undefined, false, hold);
+  assert.equal(q.add('Fix login', 'Tester'), undefined);
+  const worker = f.workers[0];
+  held.add(worker.id);
+  worker.status = 'done';
+  q.onWorker(worker);
+  assert.equal(q.state().tasks[0].status, 'running');
+  q.shutdown();
+
+  worker.status = 'offline';
+  const restored = f.open(undefined, false, hold);
+  assert.equal(restored.state().tasks[0].status, 'running');
+  assert.equal(restored.state().tasks[0].outcome, undefined);
+  restored.onWorker(worker);
+  assert.equal(restored.state().tasks[0].status, 'running');
+
+  worker.status = 'done';
+  restored.onWorker(worker);
+  assert.equal(restored.state().tasks[0].status, 'running');
+  held.delete(worker.id);
+  restored.reconsider(worker.id);
+  assert.equal(restored.state().tasks[0].status, 'done');
+  assert.equal(restored.state().tasks[0].outcome, 'done');
 });
 
 test("a queue worker that switches to a branch of its own takes its task's branch along, so the PR from there is linked", (t) => {
