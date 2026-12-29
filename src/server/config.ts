@@ -78,6 +78,7 @@ Usage:
   agent-office prune [dir] [--dry-run] [--force]
   agent-office accounts [list|invite|revoke|role|password] ...
   agent-office tunnel [office@address | url]
+  agent-office wizard [--port <n>] [--no-open]
   agent-office live [options]
 
 Runs the office. Every project is a floor of the building: ride the elevator,
@@ -105,6 +106,9 @@ Commands:
   tunnel                  On your own computer, for an office that runs somewhere
                           else: every web server a worker starts there opens on the
                           same port here, by itself (see tunnel --help)
+  wizard                  Desktop window on this computer: office folders, port,
+                          password, CURSOR_API_KEY and the other settings, then
+                          start or restart the office (see wizard --help)
   live                    Development office on the usual port: pull requests
                           merged to main reload it, with no rebuild or port switch
 
