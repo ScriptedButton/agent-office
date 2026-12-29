@@ -390,10 +390,13 @@ The full list is in [docs/controls.md](docs/controls.md).
 
 ```bash
 npm install
+npm run office       # one office on :4600 that follows main (see below)
 npm run dev          # Vite with hot reload on :5173, the server on :4600 (password: dev)
 npm run typecheck
 npm test
 ```
+
+To try merged pull requests, leave `npm run office` running on a clone that is on `main`. It stays on port 4600. About every eight seconds it fetches `origin/main`; when a pull request has landed and the checkout is clean, it fast-forwards, rebuilds the client if the page changed, and restarts the server in place if the server changed. The open page reloads or reconnects on the same port. You do not rebuild, stop, start, or switch ports. Uncommitted edits, a feature branch, or local commits are left alone. The same command also rebuilds when you edit files in this checkout. `npm run dev` is still there for Vite's hot reload while you work on a branch.
 
 Server edits restart the server, not the workers. After changing `ptyhost.ts`, bump `PTY_PROTOCOL` in `ptys.ts` so the next server replaces the PTY host.
 
@@ -407,7 +410,7 @@ Every change to the app that lands on `main` is published as a GitHub release by
 
 - [Features](docs/features.md): everything in the office, room by room
 - [Agents](docs/agents.md): Claude Code, Codex and OpenCode, models and effort, and the office's prompts
-- [Configuration](docs/configuration.md): every command-line option, and where the office keeps its data
+- [Configuration](docs/configuration.md): every command-line option, the live development office, and where the office keeps its data
 - [Maps](docs/maps.md): the castle, the space station, and making a map of your own
 - [Workers' servers on your own computer](docs/tunnel.md): `agent-office tunnel`, which opens every worker's web server on your computer by itself
 - [AWS reference](docs/aws.md): Tailscale, service tunnels, upgrades, and everything `deploy/aws.sh` does

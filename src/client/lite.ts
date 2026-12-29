@@ -31,6 +31,7 @@ import { byUrgency, waitingInOrder, waitingLabel } from './nextup';
 import { askNotifyPermission, DesktopNotifier, notifyPermission, waitingOnSomeone } from './notify';
 import { repoChoices } from './shared/hiring';
 // The tab title counts the workers waiting on someone, on every floor, as the 3D office's does.
+import { watchLive } from './shared/live';
 import { renderTitle } from './shared/title';
 
 // Sent here because this browser can't draw the 3D office (see noWebGL in core/scene.ts).
@@ -388,6 +389,8 @@ function askName(done: (name: string) => void) {
   });
   setTimeout(() => input.focus(), 30);
 }
+
+watchLive();
 
 void (async () => {
   try {

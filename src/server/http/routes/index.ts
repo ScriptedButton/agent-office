@@ -7,6 +7,7 @@ import { authRoutes } from './auth.js';
 import { buildTaskRoutes } from './build-tasks.js';
 import { fileRoutes } from './files.js';
 import { githubRoutes } from './github.js';
+import { liveRoutes } from './live.js';
 import { pageRoutes } from './pages.js';
 import { searchRoutes } from './search.js';
 import { serviceRoutes } from './services.js';
@@ -21,6 +22,7 @@ export const routes: readonly Route[] = [
   authRoutes.link,
   authRoutes.logout,
   pageRoutes.health,
+  liveRoutes.stamp,
   pageRoutes.assets,
   pageRoutes.login,
   pageRoutes.claim,
