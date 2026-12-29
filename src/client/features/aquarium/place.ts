@@ -2,11 +2,12 @@ import { FLOOR } from '../../../shared/layout';
 
 /**
  * The office aquarium: against the west wall, between the plant by the exit and the kitchen,
- * facing into the room. Always there, like the potted plants — not an extra.
+ * facing into the room. Always there, like the potted plants — not an extra. It stands just off
+ * the wall: the baseboard is 0.02 proud of it, and the hood and stand top are 0.02 deeper than the tank.
  */
 export const AQUARIUM = {
-  x: FLOOR.minX + 0.28,
-  z: 10.32,
+  x: FLOOR.minX + 0.32,
+  z: 8.5,
   /** Along the wall. */
   width: 1.22,
   /** Out from the wall, into the room. */
