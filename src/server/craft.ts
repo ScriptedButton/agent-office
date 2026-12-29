@@ -9,10 +9,12 @@ import { stationBrief } from './stations.js';
 import type { StationKind } from '../shared/layout.js';
 
 let nextSpawnIsReviewer = false;
+let pendingReviewToken: string | undefined;
 
 /** Marks the next manager.spawn as an office-hired reviewer. Visitors cannot set this. */
-export function beginOfficeReviewerSpawn() {
+export function beginOfficeReviewerSpawn(token?: string) {
   nextSpawnIsReviewer = true;
+  pendingReviewToken = token;
 }
 
 /** Consumes the office-only reviewer spawn mark. */
@@ -20,6 +22,16 @@ export function takeOfficeReviewerSpawn(): boolean {
   const yes = nextSpawnIsReviewer;
   nextSpawnIsReviewer = false;
   return yes;
+}
+
+/** The review token for the reviewer being launched, if this child env is that launch. */
+export function peekOfficeReviewerToken(): string | undefined {
+  return pendingReviewToken;
+}
+
+/** Drops a review token that no launch consumed. */
+export function clearOfficeReviewerToken() {
+  pendingReviewToken = undefined;
 }
 
 export type TaskKind = 'review' | 'design' | 'mechanical' | 'implement';
