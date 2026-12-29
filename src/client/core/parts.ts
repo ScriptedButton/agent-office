@@ -27,6 +27,7 @@ import type { installCars } from '../features/cars';
 import type { installClimbing } from '../features/climbing';
 import type { installCoffee } from '../features/coffee';
 import type { installDog } from '../features/dog';
+import type { installDocker } from '../features/docker';
 import type { installEmotes } from '../features/emotes';
 import type { installGolf } from '../features/golf';
 import type { installGallery, installHanging } from '../features/hanging';
@@ -100,6 +101,7 @@ export interface Parts {
   rooftop: Made<typeof installRooftop>;
   telescope: Made<typeof installTelescope>;
   dog: Made<typeof installDog>;
+  docker: Made<typeof installDocker>;
   jukebox: Made<typeof installJukebox>;
   cabinet: Made<typeof installCabinet>;
   golf: Made<typeof installGolf>;

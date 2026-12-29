@@ -11,6 +11,7 @@ import { Ledger } from '../usage.js';
 import { PlanLimitsReader } from '../limits.js';
 import { Webhook } from '../webhook.js';
 import { Machine } from '../machine.js';
+import { Docker } from '../docker.js';
 import type { Floor } from '../floor.js';
 import { Sky } from '../sky.js';
 import { Themes } from '../theme.js';
@@ -116,6 +117,10 @@ export function createServices(ctx: Ctx): BuildingServices {
     (state) => ctx.broadcast({ t: 'machine', state }),
   );
   machine.start();
+  // Docker on this machine: snapshots go to whoever has the 🐳 Docker window open.
+  const docker = new Docker((state) => {
+    for (const c of clients.values()) if (docker.isWatching(c.id)) ctx.sendTo(c, { t: 'docker', state });
+  });
   /** Queues everywhere may be waiting for room under the worker limit: let them look again. */
   const pumpQueues = (except?: Floor) => {
     if (machine.limit === undefined) return;
@@ -125,7 +130,7 @@ export function createServices(ctx: Ctx): BuildingServices {
     });
   };
 
-  return { sky, themes, maps, prompts, leaveOnMerge, ledger, signins, limits, accountLimits, webhook, machine, limitsOf, pumpQueues };
+  return { sky, themes, maps, prompts, leaveOnMerge, ledger, signins, limits, accountLimits, webhook, machine, docker, limitsOf, pumpQueues };
 }
 
 /** What's made once the floors are open: the SSH team, the tailnet, workers' web servers, pictures and upgrades. */
