@@ -9,6 +9,7 @@ import type { ChangesClientMsg, ChangesServerMsg } from './protocol/changes.js';
 import type { DockerClientMsg, DockerServerMsg } from './protocol/docker.js';
 import type { FloorClientMsg, FloorServerMsg, PlanClientMsg } from './protocol/floors.js';
 import type { GitHubClientMsg, GitHubServerMsg } from './protocol/github.js';
+import type { HarnessesClientMsg, HarnessesServerMsg } from './protocol/harnesses.js';
 import type { MeetingClientMsg, MeetingServerMsg } from './protocol/meetings.js';
 import type { PresenceClientMsg, PresenceServerMsg } from './protocol/presence.js';
 import type { QueueClientMsg, QueueServerMsg } from './protocol/queue.js';
@@ -24,6 +25,7 @@ export * from './protocol/changes.js';
 export * from './protocol/docker.js';
 export * from './protocol/floors.js';
 export * from './protocol/github.js';
+export * from './protocol/harnesses.js';
 export * from './protocol/meetings.js';
 export * from './protocol/presence.js';
 export * from './protocol/queue.js';
@@ -38,6 +40,7 @@ export type ClientMsg =
   | RooftopClientMsg
   | WorkerClientMsg
   | GitHubClientMsg
+  | HarnessesClientMsg
   | QueueClientMsg
   | MeetingClientMsg
   | FloorClientMsg
@@ -62,6 +65,7 @@ export type ServerMsg =
   | RooftopServerMsg
   | WorkerServerMsg
   | GitHubServerMsg
+  | HarnessesServerMsg
   | QueueServerMsg
   | MeetingServerMsg
   | FloorServerMsg

@@ -10,7 +10,8 @@ import type { GhAs } from '../signins.js';
 import type { ServiceOwner } from '../services.js';
 import { addUsage, newTracker, scanTracker, trackerUsage, zeroUsage, type Ledger } from '../usage.js';
 import { PtyHost, SCROLLBACK, type Adopted, type Pty } from '../ptys.js';
-import { configuredProvider, providerCommand, validateWorkerEffort, validateWorkerModel } from '../agents.js';
+import { configuredProvider, validateWorkerEffort, validateWorkerModel } from '../agents.js';
+import { agentLaunch, type HarnessLaunch } from './launch.js';
 import { ScrollbackStore, searchTerminal, terminalTail } from '../history.js';
 import { DSH_PROFILE_DEFAULT } from '../dsh.js';
 import { DropStore } from '../drops.js';
@@ -22,7 +23,7 @@ import { childEnv } from './env.js';
 import { midTurn } from './lifecycle.js';
 import { restoreWorkers, saveWorkers } from './persist.js';
 import { WorkerPrs } from './pr.js';
-import { WIN, binScript, defaultShell, resolveCommand, shellRun, shq, writeOfficeCommands } from './process.js';
+import { binScript, defaultShell, resolveCommand, shellRun, shq, writeOfficeCommands } from './process.js';
 import { CARRY_ON_PROMPT, WorkerTasks } from './tasks.js';
 import { flushScreens, fullScreens, newTerm, offlineBanner, screenText, type HeadlessTerminal } from './terminal.js';
 import type { HookEnv, OpenedPr, RepoSource, RunAs, Worker, WorkerContext, WorkerEvents, WorkerHandle } from './types.js';
@@ -80,14 +81,11 @@ export class WorkerManager {
     private hook: HookEnv,
     private events: WorkerEvents,
     private ledger: Ledger,
-    /** The office's worker limit, across every floor (see machine.ts). */
     private capacity?: Capacity,
-    /** The office's prompts and the worker everyone starts on, as set in ⚙️ Settings (see prompts.ts). */
     private prompts?: PromptSource,
-    /** Everyone's own sign-ins, for workers hired by an account. */
     private runAs?: RunAs,
-    /** The DSH profile a DeepSeek Harness worker boots (default "acp"). */
     dshProfile: string = DSH_PROFILE_DEFAULT,
+    private harnesses?: HarnessLaunch,
   ) {
     this.defaultProvider = configuredProvider(agentCmd);
     this.trees = new Worktrees(dir);
@@ -658,11 +656,8 @@ export class WorkerManager {
     const shell = defaultShell();
     const isShell = info.kind === 'shell';
     const adapter = isShell ? undefined : providerAdapter(info.provider);
-    const configured = !isShell && info.provider === this.defaultProvider;
     const cwd = this.cwd(info);
-    const command = this.command(info);
-    const commandPath = isShell ? undefined : configured ? this.agentPath : resolveCommand(command);
-    const base = isShell ? (WIN && !process.env.SHELL ? [] : ['-l']) : configured ? [...this.agentArgs] : [];
+    const { command, commandPath, base } = agentLaunch(info, this.launchOpts());
     // Its provider's command line, and anything it sets for this run (see ProviderAdapter.launch).
     const plan: LaunchPlan = adapter ? adapter.launch({ h: this.handleOf(w), args: base, prompt, resumeSessionId, station: DESK_BY_ID.get(info.deskId)?.station, cwd, setup: this.setups[adapter.id] }) : { args: base };
     const { args } = plan;
@@ -854,9 +849,12 @@ export class WorkerManager {
     this.emitUpdate(w);
   }
 
-  /** What a worker's terminal runs: the shell, the configured agent command, or another provider's CLI. */
+  private launchOpts() {
+    return { defaultProvider: this.defaultProvider, agentCmd: this.agentCmd, agentArgs: this.agentArgs, agentPath: this.agentPath, harnesses: this.harnesses };
+  }
+
   private command(info: WorkerInfo): string {
-    return info.kind === 'shell' ? defaultShell() : providerCommand(info.provider ?? this.defaultProvider, this.agentCmd);
+    return agentLaunch(info, this.launchOpts()).command;
   }
 
   /** Where a worker works: its worktree, a workspace for a worker across repositories, or the project itself. */

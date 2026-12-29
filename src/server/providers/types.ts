@@ -19,8 +19,8 @@ export interface ProviderFloor {
 export interface LaunchInput<S, P> {
   h: WorkerHandle<S>;
   /**
-   * The command line so far: the office's --agent-args when it runs the office's --agent, nothing
-   * otherwise. A fresh copy, its own to change.
+   * The command line so far: that harness's extra args (⚙️ Settings, or --agent-args for the one
+   * --agent started). A fresh copy, its own to change.
    */
   args: string[];
   /** Its first message. */

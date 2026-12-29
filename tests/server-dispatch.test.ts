@@ -92,11 +92,11 @@ class Browser {
     this.inbox = [];
   }
 
-  /** The types of the next `n` messages, in the order they came, leaving out the elevator's list and the dog, who goes about its day. */
+  /** The types of the next `n` messages, in the order they came, leaving out the elevator's list, the dog, who goes about its day, and a harness install check that can finish at any moment. */
   async next(n: number, ms = 5000): Promise<string[]> {
     const until = Date.now() + ms;
     for (;;) {
-      const got = this.inbox.filter((m) => m.t !== 'floors' && m.t !== 'dog');
+      const got = this.inbox.filter((m) => m.t !== 'floors' && m.t !== 'dog' && m.t !== 'harnesses');
       if (got.length >= n) {
         this.inbox = [];
         return got.slice(0, n).map((m) => m.t);

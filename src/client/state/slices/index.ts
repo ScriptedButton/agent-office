@@ -20,6 +20,7 @@ import { floorPlan } from './floor-plan';
 import { jail } from './jail';
 import { jukebox } from './jukebox';
 import { extras } from './extras';
+import { harnesses } from './harnesses';
 import { leaveOnMerge } from './leave-on-merge';
 import { machine } from './machine';
 import { map } from './map';
@@ -65,4 +66,5 @@ export const SLICES: readonly Slice[] = [
   accounts,
   signins,
   docker,
+  harnesses,
 ];

@@ -2,8 +2,8 @@ import path from 'node:path';
 import type { Config } from '../config.js';
 import { Auth } from '../auth.js';
 import { Accounts } from '../accounts.js';
-import { providerCommand } from '../agents.js';
 import type { AgentProvider } from '../../shared/providers.js';
+import { HarnessSetup } from '../harnesses.js';
 import { createModelCatalogues } from '../models.js';
 import { Building } from '../building.js';
 import type { Floor } from '../floor.js';
@@ -30,9 +30,15 @@ export function createCore(ctx: Ctx, cfg: Config, publicDir: string): Core {
   });
   /** What the office is called where it has no project of its own to go by (webhooks, invites). */
   const officeName = cfg.project ? path.basename(cfg.project) : 'the office';
-  // The model lists come from the provider's own CLI: the office's --agent when it's that one.
+  // Each harness's own command and extra args. --agent / --agent-args seed the one the office started with.
+  const harnesses = new HarnessSetup(cfg.dataDir, cfg.agentCmd, cfg.agentArgs, (state) => {
+    if (ctx.clients) ctx.broadcast({ t: 'harnesses', state });
+  });
+  // After this stage, so the people in the office (`ctx.clients`) are there to tell.
+  queueMicrotask(() => void harnesses.look());
+  // The model lists come from the provider's own CLI, at the command that harness starts with.
   const cli = (provider: AgentProvider) => {
-    const command = providerCommand(provider, cfg.agentCmd);
+    const command = harnesses.command(provider);
     return command.includes('/') ? path.resolve(command) : command;
   };
   const models = createModelCatalogues(cli, cfg.dir);
@@ -44,5 +50,5 @@ export function createCore(ctx: Ctx, cfg: Config, publicDir: string): Core {
     if (err) console.error(`agent-office: --projects: ${err}`);
   }
   const floors = new Map<string, Floor>();
-  return { cfg, publicDir, accounts, auth, clients, chat, highScores, arcade, officeName, models, building, floors };
+  return { cfg, publicDir, accounts, auth, clients, chat, highScores, arcade, officeName, models, harnesses, building, floors };
 }

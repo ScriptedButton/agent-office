@@ -125,9 +125,10 @@ Options:
       --no-open           Don't open the office in your browser when it starts
                           (env AGENT_OFFICE_NO_OPEN=1)
       --agent <cmd>       Default agent command (default "claude", env AGENT_OFFICE_AGENT)
-      --agent-args <str>  Extra args for the configured agent, e.g. "--model opus"
+      --agent-args <str>  Extra args for the harness --agent starts, e.g. "--model opus"
+                          Each harness can also get its own command and args in ⚙️ Settings
                           Workers can also select Claude Code, OpenCode, Codex, Grok,
-                          Muse or DeepSeek Harness in the UI
+                          Muse, DeepSeek Harness, Pi or Cursor in the UI
       --dsh-profile <n>   DeepSeek Harness profile for its workers, over the ACP
                           server (default "acp", env AGENT_OFFICE_DSH_PROFILE)
       --tls-cert <file>   Serve HTTPS with this certificate (PEM)

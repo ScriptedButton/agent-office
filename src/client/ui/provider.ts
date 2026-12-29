@@ -158,7 +158,7 @@ function loadCatalogue(provider: AgentProvider): Promise<void> | undefined {
  * takes, and how its model is asked for, is its row in the provider table (shared/providers.ts), so
  * a provider added there gets its fields here.
  */
-export function agentFields(project: ProjectInfo | null, id: string, initial: AgentChoice, label = 'Provider'): AgentFields {
+export function agentFields(project: ProjectInfo | null, id: string, initial: AgentChoice, label = 'Provider', onPaint?: () => void): AgentFields {
   const options = supportedProviders(project);
   const fallback = resolvedProvider(project?.defaultProvider, project);
   const select = h('select.provider-select', { id, 'aria-label': 'Worker provider' }) as HTMLSelectElement;
@@ -211,7 +211,8 @@ export function agentFields(project: ProjectInfo | null, id: string, initial: Ag
     const m = meta();
     const field = m.models;
     const catalogue = catalogues.get(value());
-    note.textContent = providerUsageNote(value());
+    const harness = store.harnesses.items.find((h) => h.provider === value());
+    note.textContent = store.harnesses.ready && harness?.installed === false ? `${m.label} isn’t installed on the office machine.` : providerUsageNote(value());
     modelLabel.classList.toggle('hidden', !field);
     modelSelect.classList.toggle('hidden', !field || typed());
     modelInput.classList.toggle('hidden', !field || !typed());
@@ -229,6 +230,7 @@ export function agentFields(project: ProjectInfo | null, id: string, initial: Ag
     else hint.textContent = field.hint;
     fields.classList.toggle('hidden', !field && !m.takesEffort && !hint.textContent);
     paintEffort();
+    onPaint?.();
   };
   /** Asks the provider's CLI for its models, only once someone can see the fields. */
   const load = () => {
@@ -286,42 +288,53 @@ export function agentFields(project: ProjectInfo | null, id: string, initial: Ag
 }
 
 /**
- * Which worker to start: the office's default (⚙️ Settings), shown as a line, with an ✏️ Edit button
- * that opens the provider, model and effort fields to pick another for this one.
+ * Which worker to start: the office's default harness is already picked, and the harness list is
+ * on the dialog so mixing Claude Code, Codex and the rest is one choice. Model and effort stay
+ * behind ✏️ Edit unless someone opens them.
  */
 export function providerPicker(project: ProjectInfo | null, id: string, label = 'Worker'): ProviderPicker {
   let editing = false;
-  const fields = agentFields(project, id, officeChoice(project));
-  fields.element.classList.add('hidden');
+  const box: { fields?: AgentFields } = {};
   const current = h('span.provider-current');
   const edit = h('button.btn.small', { type: 'button', 'aria-expanded': 'false' }) as HTMLButtonElement;
-  const element = h('div.provider-pick', {}, h('div.provider-summary', {}, h('span.provider-label', {}, label), current, edit), fields.element);
   const paint = () => {
+    const fields = box.fields;
+    if (!fields) return;
+    const select = fields.element.querySelector('select.provider-select') as HTMLSelectElement;
+    const model = fields.element.querySelector('.provider-model') as HTMLElement;
+    const hint = fields.element.querySelector('.provider-model-hint') as HTMLElement;
     const def = officeChoice(project);
-    current.textContent = choiceLabel(def);
+    const mixed = fields.value() !== def.provider;
+    current.textContent = choiceLabel(editing || mixed ? fields.choice() : def);
     current.title = store.prompts.agent ? 'The office’s default worker, set in ⚙️ Settings' : 'The office’s default worker (its --agent); an admin can pick another in ⚙️ Settings';
     current.classList.toggle('hidden', editing);
-    edit.textContent = editing ? '↺ Use the default' : '✏️ Edit';
-    edit.title = editing ? `Back to ${choiceLabel(def)}` : 'Pick another provider, model or effort for this one';
+    edit.textContent = editing ? '↺ Use the default' : mixed ? '✏️ Model' : '✏️ Edit';
+    edit.title = editing ? `Back to ${choiceLabel(def)}` : 'Pick a model or effort for this one';
     edit.setAttribute('aria-expanded', String(editing));
-    fields.element.classList.toggle('hidden', !editing);
+    model.classList.toggle('hidden', !editing);
+    hint.classList.toggle('hidden', !editing);
+    select.classList.remove('hidden');
   };
+  const fields = (box.fields = agentFields(project, id, officeChoice(project), 'Provider', paint));
+  const select = fields.element.querySelector('select.provider-select') as HTMLSelectElement;
+  const element = h('div.provider-pick', {}, h('div.provider-summary', {}, h('span.provider-label', {}, label), current, edit), fields.element);
   edit.addEventListener('click', () => {
     editing = !editing;
+    if (!editing) {
+      const provider = fields.value();
+      fields.set(provider === officeChoice(project).provider ? officeChoice(project) : { provider });
+    }
     paint();
-    // They open on the default as it is now.
-    if (!editing) return;
-    fields.set(officeChoice(project));
-    (fields.element.querySelector('select') as HTMLSelectElement | null)?.focus();
   });
+  select.addEventListener('change', () => paint());
   paint();
-  // The default can change while this is open; it goes once its window has closed.
   const off = store.on('prompts', () => (element.isConnected ? paint() : off()));
+  const offH = store.on('harnesses', () => (element.isConnected ? paint() : offH()));
   return {
     element,
-    value: () => (editing ? fields.value() : officeChoice(project).provider),
-    model: () => (editing ? fields.model() : officeChoice(project).model),
-    effort: () => (editing ? fields.effort() : officeChoice(project).effort),
+    value: () => fields.value(),
+    model: () => (editing || fields.value() !== officeChoice(project).provider ? fields.model() : officeChoice(project).model),
+    effort: () => (editing || fields.value() !== officeChoice(project).provider ? fields.effort() : officeChoice(project).effort),
     valid: () => !editing || fields.valid(),
   };
 }

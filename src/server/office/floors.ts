@@ -72,6 +72,7 @@ export async function openFloors(ctx: Ctx, hookPort: number): Promise<FloorsOpen
   const floorContext: FloorContext = {
     agentCmd: cfg.agentCmd,
     agentArgs: cfg.agentArgs,
+    harnesses: ctx.harnesses,
     dshProfile: cfg.dshProfile,
     hook: { url: `http://127.0.0.1:${hookPort}`, token: '' },
     ledger: ctx.ledger,

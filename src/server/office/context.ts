@@ -25,6 +25,7 @@ import type { Maps } from '../maps.js';
 import type { OfficePrompts } from '../prompts.js';
 import type { LeaveOnMerge } from '../leave-on-merge.js';
 import type { Extras } from '../extras.js';
+import type { HarnessSetup } from '../harnesses.js';
 import type { ChatLog } from '../history.js';
 import type { Arcade, HighScores } from '../cabinet.js';
 import type { AgentProvider, FloorInfo, Me, ServerMsg, ServiceInfo, ServicesState, SignInKind } from '../../shared/protocol.js';
@@ -51,6 +52,8 @@ export interface Core {
   officeName: string;
   /** The models each provider's own CLI lists, for the ones that list them (see models.ts). */
   models: Partial<Record<AgentProvider, ModelCatalogue>>;
+  /** Each harness's command and extra args, so workers on different harnesses can run together. */
+  harnesses: HarnessSetup;
   /** The building: a floor per project, each with its own workers, boards and queue. */
   building: Building;
   floors: Map<string, Floor>;
