@@ -88,14 +88,14 @@ test('walks up and down the office stairs without jumping', (t) => {
   }));
   colliders.push({ minX: LOFT.minX, maxX: LOFT.maxX, minZ: LOFT.minZ, maxZ: LOFT.maxZ, bottom: 2.75, top: 3 });
   const { player, keys, frames } = controller(t, colliders);
-  player.pos.set(2.6, 0, 12);
+  player.pos.set(STAIRS.fromX - 0.4, 0, (STAIRS.minZ + STAIRS.maxZ) / 2);
   keys('KeyD', 'ShiftLeft');
   frames(20, 0.05);
-  assert.ok(player.pos.x > 9.5, `stuck climbing at ${player.pos.toArray()}`);
+  assert.ok(player.pos.x > LOFT.minX + 0.5, `stuck climbing at ${player.pos.toArray()}`);
   assert.equal(player.pos.y, 3);
   keys('KeyA', 'ShiftLeft');
   frames(20, 0.05);
-  assert.ok(player.pos.x < 3, `stuck descending at ${player.pos.toArray()}`);
+  assert.ok(player.pos.x < STAIRS.fromX, `stuck descending at ${player.pos.toArray()}`);
   assert.equal(player.pos.y, 0);
 });
 
@@ -117,16 +117,16 @@ test('can walk beneath the loft and land on a desk after jumping', (t) => {
 });
 
 test('escaping overlap cannot cross through a thin stair rail on a slow sprint frame', (t) => {
-  const rail: Collider = { minX: 3, maxX: 9, minZ: 11.1, maxZ: 11.2, top: 99 };
+  const rail: Collider = { minX: STAIRS.fromX, maxX: STAIRS.toX, minZ: STAIRS.minZ - 0.1, maxZ: STAIRS.minZ, top: 99 };
   const { player, keys, frames } = controller(t, [rail]);
-  for (const z of [11, 11.149]) {
-    player.pos.set(6, 0, z);
+  for (const z of [STAIRS.minZ - 0.2, STAIRS.minZ - 0.051]) {
+    player.pos.set((STAIRS.fromX + STAIRS.toX) / 2, 0, z);
     keys('KeyS', 'ShiftLeft');
     frames(2, 0.05);
     assert.ok(player.pos.z <= z, `crossed the rail from ${z} to z=${player.pos.z}`);
     keys('KeyW');
     frames(10);
-    assert.ok(player.pos.z < 10.4, 'can still retreat away from the rail');
+    assert.ok(player.pos.z < STAIRS.minZ - 0.8, 'can still retreat away from the rail');
   }
 });
 
@@ -136,8 +136,8 @@ function overlaps(c: Collider, x: number, z: number) {
 }
 
 test('sits on the lounge couch until you walk off, then gets up clear of it', (t) => {
-  const couch: Collider = { minX: 10, maxX: 11, minZ: -2.2, maxZ: 2.2, top: 0.47 };
-  const table: Collider = { minX: 12.2, maxX: 13.8, minZ: -0.8, maxZ: 0.8, top: 0.46 };
+  const couch: Collider = { minX: 5.1, maxX: 6.1, minZ: -2.2, maxZ: 2.2, top: 0.47 };
+  const table: Collider = { minX: 7.3, maxX: 8.9, minZ: -0.8, maxZ: 0.8, top: 0.46 };
   const { player, keys, frames } = controller(t, [officeFloor, couch, table]);
   let gotUp = 0;
   player.onStand = () => gotUp++;
@@ -154,19 +154,21 @@ test('sits on the lounge couch until you walk off, then gets up clear of it', (t
   assert.equal(gotUp, 1);
   assert.ok(!overlaps(couch, player.pos.x, player.pos.z), `still on the couch at ${player.pos.toArray()}`);
   frames(10);
-  assert.ok(player.pos.x > 11.8, `walked toward the TV: x=${player.pos.x}`);
+  assert.ok(player.pos.x > 6.9, `walked toward the TV: x=${player.pos.x}`);
   assert.equal(player.pos.y, 0);
 });
 
 test("gets up from the boss's chair behind it, away from the desk", (t) => {
   const floor: Collider = { minX: LOFT.minX, maxX: LOFT.maxX, minZ: LOFT.minZ, maxZ: LOFT.maxZ, bottom: 2.75, top: 3 };
-  const desk: Collider = { minX: 12.7, maxX: 15.3, minZ: 9.6, maxZ: 10.8, bottom: 3, top: 3.8 };
+  const deskX = (LOFT.minX + LOFT.maxX) / 2 + 0.5;
+  const deskZ = (LOFT.minZ + LOFT.maxZ) / 2 - 0.3;
+  const desk: Collider = { minX: deskX - 1.3, maxX: deskX + 1.3, minZ: deskZ - 0.6, maxZ: deskZ + 0.6, bottom: 3, top: 3.8 };
   const { player, keys, frames } = controller(t, [floor, desk]);
   player.sit(seatPlace(SEATING_BY_ID.get('boss-chair')!, 0));
   keys('Space');
   frames(1);
   assert.equal(player.seat, null);
-  assert.ok(player.pos.z > 11.9, `got up into the desk at ${player.pos.toArray()}`);
+  assert.ok(player.pos.z > deskZ + 0.6 && player.pos.z < LOFT.maxZ, `got up into the desk at ${player.pos.toArray()}`);
   keys();
   frames(60);
   assert.equal(player.pos.y, 3);

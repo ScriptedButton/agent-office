@@ -43,7 +43,7 @@ const DESK_SPOTS: Spot[] = DESKS.map((d, i) => {
 function pumpkinSpots(): Spot[] {
   const spots: Spot[] = [...DESK_SPOTS];
   // The kitchen counter, and the lounge's coffee table.
-  spots.push([-13, 1.03, 12.2, 0.14, FACE.north], [-16.65, 1.03, 12.25, 0.11, FACE.north], [13, 0.46, 0.25, 0.17, FACE.west]);
+  spots.push([-10.5, 1.03, 9.7, 0.14, FACE.north], [-14.15, 1.03, 9.75, 0.11, FACE.north], [8.1, 0.46, 0.25, 0.17, FACE.west]);
   // On the window sills, looking in.
   for (const o of WINDOWS) {
     if (o.y0 > 2) continue;
@@ -56,7 +56,7 @@ function pumpkinSpots(): Spot[] {
     spots.push([x - (x / d) * 0.55 * s, 0, z - (z / d) * 0.55 * s, 0.2 * s, Math.atan2(-x, -z)]);
   }
   // Under the TV, beside the elevator, out on the balcony and on the landing outside the exit.
-  spots.push([17.55, 0, -2.4, 0.22, FACE.west], [17.6, 0, 2.3, 0.17, FACE.west], [10.35, 0, FLOOR.minZ + 0.4, 0.22, FACE.south]);
+  spots.push([15.05, 0, -2.4, 0.22, FACE.west], [15.1, 0, 2.3, 0.17, FACE.west], [8.65, 0, FLOOR.minZ + 0.4, 0.22, FACE.south]);
   for (const x of [-9.3, -5.8, -2.2, 1.4]) spots.push([x, 1.105, BALCONY.maxZ - 0.06, 0.13, FACE.north]);
   // (Only the south-east corner: the south-west one has the balcony's potted plant.)
   spots.push([BALCONY.maxX - 0.4, 0, BALCONY.maxZ - 0.4, 0.2, FACE.north]);
