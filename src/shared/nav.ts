@@ -53,10 +53,10 @@ function obstacles(wing: number): Obstacles {
     const [cx, cz] = deskPoint(d, 0, 0.9);
     circles.push([cx, cz, 0.35]); // the chair
   }
-  rects.push([10, 11, -2.2, 2.2]); // couch
-  rects.push([12.2, 13.8, -0.8, 0.8]); // coffee table
-  circles.push([12.5, 3.5, 0.5], [14.5, -3.4, 0.5]); // beanbags
-  rects.push([-17, -10.75, 11.7, 12.7]); // kitchen counter and fridge
+  rects.push([5.1, 6.1, -2.2, 2.2]); // couch
+  rects.push([7.3, 8.9, -0.8, 0.8]); // coffee table
+  circles.push([8.0, 3.2, 0.5], [10.2, -3.0, 0.5]); // beanbags
+  rects.push([-14.5, -8.25, FLOOR.maxZ - 1.3, FLOOR.maxZ - 0.3]); // kitchen counter and fridge
   for (const [x, z, s] of plantsAt(wing)) circles.push([x, z, 0.3 * s]);
   // The loft's posts, the stairs up to it, and the elevator shaft.
   for (const x of [LOFT.minX + 0.15, (LOFT.minX + LOFT.maxX) / 2]) circles.push([x, LOFT.minZ + 0.15, 0.14]);
