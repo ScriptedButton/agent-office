@@ -5,6 +5,7 @@ import { gh } from '../github.js';
 import type { Floor } from '../floor.js';
 import { nextFreeSeat } from '../../shared/layout.js';
 import { chooseForTask } from '../craft.js';
+import { descendedFrom, peerPid } from '../review-peer.js';
 import type { WorkerInfo } from '../../shared/protocol.js';
 import type { Ctx } from '../office/context.js';
 import { str } from '../office/input.js';
@@ -66,7 +67,7 @@ export async function officeWorkers(ctx: Ctx, req: http.IncomingMessage, res: ht
       workers: list.map((w) => workerRow(w, view, me.id)),
     });
   }
-  if (req.method !== 'POST' || !['', '/home', '/tell', '/pr'].includes(action)) return send(res, 405, { error: 'GET /office/workers, or POST to /office/workers, /office/workers/home, /office/workers/tell or /office/workers/pr' });
+  if (req.method !== 'POST' || !['', '/home', '/tell', '/pr', '/verdict'].includes(action)) return send(res, 405, { error: 'GET /office/workers, or POST to /office/workers, /office/workers/home, /office/workers/tell, /office/workers/pr or /office/workers/verdict' });
   let body: unknown;
   try {
     body = JSON.parse((await readBody(req)) || '{}');
@@ -119,6 +120,7 @@ export async function officeWorkers(ctx: Ctx, req: http.IncomingMessage, res: ht
     if (w.id === me.id) return send(res, 400, { error: "That's you" });
     // A shell would run it as a command, in someone's terminal.
     if (w.kind !== 'agent') return send(res, 400, { error: `${w.name} is a shell, not an agent` });
+    if (floor.reviews.reviewerSet().has(w.id)) return send(res, 400, { error: 'The office reviewer cannot be prompted' });
     const text = str(b.prompt, 20000).replace(/\r\n?/g, '\n').trim();
     if (!text) return send(res, 400, { error: 'Say what to tell it: prompt' });
     let err = floor.workers.prompt(w.id, text, who);
@@ -126,6 +128,19 @@ export async function officeWorkers(ctx: Ctx, req: http.IncomingMessage, res: ht
     if (err === 'Worker is not running') err = floor.workers.resume(w.id, text);
     if (err) return send(res, 400, { error: err });
     return send(res, 200, { ok: true, worker: row(w.id) });
+  }
+
+  if (action === '/verdict') {
+    const b = (body ?? {}) as { text?: unknown };
+    const text = str(b.text, 16000).replace(/\r\n?/g, '\n').trim();
+    if (!text) return send(res, 400, { error: 'Send the verdict text' });
+    if (!floor.reviews.reviewerSet().has(me.id)) return send(res, 403, { error: 'Only the office reviewer can submit a verdict' });
+    const reviewerPid = floor.workers.owners().find((o) => o.workerId === me.id)?.pid;
+    const caller = peerPid(req.socket.remotePort, req.socket.localPort);
+    if (!reviewerPid || !caller || !descendedFrom(caller, reviewerPid)) return send(res, 403, { error: 'The verdict must come from the reviewer process' });
+    const err = floor.reviews.acceptVerdict(me.id, text);
+    if (err) return send(res, 400, { error: err });
+    return send(res, 200, { ok: true });
   }
 
   if (action === '/pr') {

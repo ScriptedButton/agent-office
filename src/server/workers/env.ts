@@ -1,6 +1,5 @@
 // The environment the workers start with: the office's own, minus a parent agent session's.
 import { PROVIDERS } from '../providers/index.js';
-import { peekOfficeReviewerToken } from '../craft.js';
 
 // Env vars from a parent agent session (e.g. starting the office from inside Claude Code) that
 // would make a worker think it is a child session — that silently turns off transcript saving,
@@ -8,6 +7,7 @@ import { peekOfficeReviewerToken } from '../craft.js';
 const SCRUB_ENV = new Set([
   ...Object.values(PROVIDERS).flatMap((p) => p.scrubEnv ?? []),
   'NO_COLOR', 'FORCE_COLOR', 'VSCODE_INJECTION', 'TERM_PROGRAM', 'TERM_PROGRAM_VERSION',
+  'OFFICE_REVIEW_TOKEN',
 ]);
 const SCRUB_PREFIXES = [...Object.values(PROVIDERS).flatMap((p) => p.scrubPrefixes ?? []), 'NEBULA_', 'AGENT_OFFICE_'];
 const scrubbed = (k: string) => SCRUB_ENV.has(k) || SCRUB_PREFIXES.some((p) => k.startsWith(p));
@@ -16,8 +16,5 @@ const scrubbed = (k: string) => SCRUB_ENV.has(k) || SCRUB_PREFIXES.some((p) => k
 export function childEnv(): Record<string, string> {
   const env: Record<string, string> = {};
   for (const [k, v] of Object.entries(process.env)) if (v !== undefined && !scrubbed(k)) env[k] = v;
-  // Only the reviewer being launched sees this. It is not stored on WorkerInfo or in workers.json.
-  const reviewToken = peekOfficeReviewerToken();
-  if (reviewToken) env.OFFICE_REVIEW_TOKEN = reviewToken;
   return env;
 }

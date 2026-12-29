@@ -255,7 +255,7 @@ export class Floor {
     this.reviews = new AdversarialReviews(dataDir, {
       list: () => this.workers.list(),
       occupied: (deskId) => this.workers.deskOccupied(deskId),
-      spawn: (deskId, by, prompt, worktree, kind, provider, model, effort, _meeting, owner) => this.workers.spawn(deskId, by, prompt, worktree, kind, provider, model, effort, undefined, owner),
+      spawn: (deskId, by, prompt, worktree, kind, provider, model, effort, _meeting, owner, reviewer) => this.workers.spawn(deskId, by, prompt, worktree, kind, provider, model, effort, undefined, owner, [], undefined, reviewer === true),
       tell: (id, text) => {
         const err = this.workers.prompt(id, text, REVIEW_BY);
         if (err === 'Worker is not running') this.workers.resume(id, text);

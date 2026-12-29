@@ -759,7 +759,7 @@ export class DshSession {
     return this.started && !this.finished;
   }
 
-  /** Spawns the child and runs the ACP handshake. Everything after is driven by updates. */
+  get pid(): number | undefined { return this.child?.pid; }
   start(): void {
     if (this.started) return;
     this.started = true;

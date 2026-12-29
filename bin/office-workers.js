@@ -33,6 +33,7 @@ const USAGE = `Usage:
                                                 desk, from the worker's own branch, or by a Claude
                                                 Code worker running gh pr create
   office-workers pr --none [--worker <name|id>] take that pull request off the worker again
+  office-workers verdict <<'EOF'               the office reviewer submits APPROVED or CHANGES REQUESTED
   office-workers mcp                            serve these as MCP tools on stdio`;
 
 /** A mistake in how the command was called: the usage is shown with it. */
@@ -44,9 +45,9 @@ export const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 /** How long the office may take to come back when it's restarting (a dev reload, an upgrade). */
 const RETRY_MS = 6000;
 /** Sending several workers home waits on git for each; hiring may fetch from GitHub first. */
-const TIMEOUT_MS = { list: 15_000, tell: 15_000, pr: 45_000, hire: 90_000, home: 300_000 };
+const TIMEOUT_MS = { list: 15_000, tell: 15_000, pr: 45_000, hire: 90_000, home: 300_000, verdict: 15_000 };
 /** Where each call goes, under /office/workers. */
-const PATHS = { list: '', hire: '', home: '/home', tell: '/tell', pr: '/pr' };
+const PATHS = { list: '', hire: '', home: '/home', tell: '/tell', pr: '/pr', verdict: '/verdict' };
 
 /**
  * Reads `--flag value` and `--flag=value` options, and the words that aren't options.
@@ -105,6 +106,11 @@ export function parseArgs(argv) {
     const cleanup = opts['--cleanup'];
     if (cleanup !== undefined && !CLEANUPS.includes(String(cleanup))) throw new UsageError(`--cleanup is one of ${CLEANUPS.join(', ')}`);
     return { cmd: 'home', workers: words, merged, ...(cleanup !== undefined ? { cleanup } : {}), json: opts['--json'] === true };
+  }
+  if (cmd === 'verdict') {
+    const { opts, words } = options(rest, ['--prompt'], []);
+    if (words.length) throw new UsageError(`verdict takes no arguments (got ${words.join(' ')})`);
+    return { cmd: 'verdict', ...(opts['--prompt'] !== undefined ? { prompt: opts['--prompt'] } : {}) };
   }
   if (cmd === 'tell') {
     const { opts, words } = options(rest, ['--prompt'], []);
@@ -367,6 +373,18 @@ export const TOOLS = [
     },
     annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
+  {
+    name: 'submit_verdict',
+    title: 'Submit a review verdict',
+    description: 'The office reviewer submits APPROVED or CHANGES REQUESTED for the round it was hired for. Other workers cannot submit a verdict.',
+    inputSchema: {
+      type: 'object',
+      properties: { text: { type: 'string', description: 'The verdict, first line APPROVED or CHANGES REQUESTED, then findings.' } },
+      required: ['text'],
+      additionalProperties: false,
+    },
+    annotations: { destructiveHint: false, openWorldHint: false },
+  },
 ];
 
 const INSTRUCTIONS =
@@ -396,6 +414,10 @@ async function runTool(name, args, io) {
     return { text: `Told ${answer.worker?.name ?? a.worker}.` };
   }
   if (name === 'link_pr') return { text: formatLinked(await call('pr', a, io)) };
+  if (name === 'submit_verdict') {
+    await call('verdict', { text: a.text }, io);
+    return { text: 'Verdict submitted.' };
+  }
   throw new Error(`Unknown tool: ${name}`);
 }
 
@@ -513,6 +535,13 @@ export async function main(argv, io = {}) {
       const answer = await call('home', { ...(cmd.merged ? { merged: true } : { workers: cmd.workers }), ...(cmd.cleanup ? { cleanup: cmd.cleanup } : {}) }, ctx);
       out(cmd.json ? JSON.stringify(answer, null, 2) : formatHome(answer, cmd.merged));
       return (answer.results ?? []).some((r) => r.error) ? 1 : 0;
+    }
+    if (cmd.cmd === 'verdict') {
+      const text = (await prompt()).trim();
+      if (!text) throw new UsageError('The verdict is empty');
+      await call('verdict', { text }, ctx);
+      out('Verdict submitted.');
+      return 0;
     }
     if (cmd.cmd === 'tell') {
       const text = (await prompt()).trim();

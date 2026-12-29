@@ -8,10 +8,10 @@ import path from 'node:path';
 import type { AgentEffort, AgentProvider, WorkerInfo, WorkerKind } from '../shared/protocol.js';
 import { DESK_BY_ID, nextFreeSeat } from '../shared/layout.js';
 import { fillPrompt } from '../shared/prompts.js';
-import { beginOfficeReviewerSpawn, chooseForTask, clearOfficeReviewerToken, takeOfficeReviewerSpawn } from './craft.js';
+import { chooseForTask } from './craft.js';
 import type { PromptId } from '../shared/prompts.js';
 
-/** Display label only. Reviewer identity is an office-only spawn mark and the recorded worker id. */
+/** Display label only. Reviewer identity is the recorded worker id, set only by an office spawn. */
 export const REVIEW_BY = 'office (review)';
 export const VERDICT_FILE = '.review-verdict.md';
 export const MAX_ROUNDS = 3;
@@ -20,7 +20,6 @@ export const PROMPT_SNIPPET_MAX = 4_000;
 
 const PHASES = new Set(['reviewing', 'fixing', 'approved', 'gave-up']);
 const ID = /^[a-f0-9]{8,32}$/;
-const TOKEN = /^[a-f0-9]{32}$/;
 
 export function isReviewer(w: Pick<WorkerInfo, 'id'>, reviewers: ReadonlySet<string>): boolean {
   return reviewers.has(w.id);
@@ -41,14 +40,8 @@ export function readVerdict(text: string): 'approved' | 'changes' | undefined {
   return undefined;
 }
 
-/** The verdict repeats this round's token on its own line. */
-export function verdictHasToken(text: string, token: string): boolean {
-  if (!TOKEN.test(token)) return false;
-  return text.replace(/\r\n?/g, '\n').split('\n').some((line) => line.trim() === `REVIEW-TOKEN: ${token}`);
-}
-
 export function clipUntrusted(text: string, max = PROMPT_SNIPPET_MAX): string {
-  const clean = text.replace(/\r\n?/g, '\n').replace(/\0/g, '');
+  const clean = text.replace(/\r\n?/g, '\n').replace(/[\0\x1b]/g, '').replace(/^REVIEW-TOKEN:.*$/gm, '');
   return clean.length > max ? `${clean.slice(0, max)}\n…` : clean;
 }
 
@@ -56,6 +49,19 @@ export function clipUntrusted(text: string, max = PROMPT_SNIPPET_MAX): string {
 export function delimit(label: string, text: string): string {
   const body = clipUntrusted(text).split(`----- end ${label} -----`).join('----- end -----');
   return `----- begin ${label} -----\n${body}\n----- end ${label} -----`;
+}
+
+function confinedTree(projectDir: string, worktreePath: string): string | undefined {
+  if (!worktreePath || path.isAbsolute(worktreePath) || worktreePath.split(/[\\/]/).includes('..')) return undefined;
+  try {
+    const root = realpathSync(projectDir);
+    const tree = realpathSync(path.resolve(root, worktreePath));
+    const treeRel = path.relative(root, tree);
+    if (!treeRel || treeRel === '..' || treeRel.startsWith(`..${path.sep}`) || path.isAbsolute(treeRel)) return undefined;
+    return tree;
+  } catch {
+    return undefined;
+  }
 }
 
 export interface VerdictRead {
@@ -68,13 +74,10 @@ export interface VerdictRead {
  * Symlinks, hard links, paths that escape the project, and oversized files are refused.
  */
 export function readVerdictFile(projectDir: string, worktreePath: string): VerdictRead | undefined {
-  if (!worktreePath || path.isAbsolute(worktreePath) || worktreePath.split(/[\\/]/).includes('..')) return undefined;
+  const tree = confinedTree(projectDir, worktreePath);
+  if (!tree) return undefined;
   let fd: number | undefined;
   try {
-    const root = realpathSync(projectDir);
-    const tree = realpathSync(path.resolve(root, worktreePath));
-    const treeRel = path.relative(root, tree);
-    if (!treeRel || treeRel === '..' || treeRel.startsWith(`..${path.sep}`) || path.isAbsolute(treeRel)) return undefined;
     const file = path.join(tree, VERDICT_FILE);
     const listed = lstatSync(file);
     if (!listed.isFile() || listed.isSymbolicLink() || listed.nlink !== 1 || listed.size > VERDICT_MAX) return undefined;
@@ -96,16 +99,10 @@ export function readVerdictFile(projectDir: string, worktreePath: string): Verdi
 
 /** Removes the verdict so a later overwrite cannot be read as this round's decision. */
 export function takeVerdictFile(projectDir: string, worktreePath: string): void {
+  const tree = confinedTree(projectDir, worktreePath);
+  if (!tree) return;
   try {
-    const root = realpathSync(projectDir);
-    const tree = realpathSync(path.resolve(root, worktreePath));
-    const file = path.join(tree, VERDICT_FILE);
-    const listed = lstatSync(file);
-    if (listed.isSymbolicLink() || !listed.isFile()) {
-      unlinkSync(file);
-      return;
-    }
-    unlinkSync(file);
+    unlinkSync(path.join(tree, VERDICT_FILE));
   } catch {
     // already gone
   }
@@ -125,7 +122,7 @@ interface Record_ {
 export interface ReviewWorkers {
   list(): WorkerInfo[];
   occupied(deskId: string): boolean;
-  spawn(deskId: string, by: string, prompt: string, worktree: boolean, kind: WorkerKind, provider?: AgentProvider, model?: string, effort?: AgentEffort, meeting?: undefined, owner?: string): WorkerInfo | string;
+  spawn(deskId: string, by: string, prompt: string, worktree: boolean, kind: WorkerKind, provider?: AgentProvider, model?: string, effort?: AgentEffort, meeting?: undefined, owner?: string, reviewer?: boolean): WorkerInfo | string;
   tell(id: string, text: string): void;
   ownerOf(id: string): string | undefined;
   toast(text: string, level?: 'info' | 'warn' | 'error'): void;
@@ -141,7 +138,7 @@ export class AdversarialReviews {
   private records = new Map<string, Record_>();
   private byReviewer = new Map<string, string>();
   private reviewerIds = new Set<string>();
-  private tokens = new Map<string, string>();
+  private submitted = new Map<string, string>();
   private statePath: string;
   private starting = new Set<string>();
 
@@ -164,6 +161,20 @@ export class AdversarialReviews {
     return !!r && r.phase !== 'approved' && r.phase !== 'gave-up';
   }
 
+  /**
+   * Records a verdict submitted by the hired reviewer process. A file in the worktree is not enough:
+   * another same-user process can write that file.
+   */
+  acceptVerdict(reviewerId: string, text: string): string | undefined {
+    const implId = this.byReviewer.get(reviewerId);
+    const r = implId ? this.records.get(implId) : undefined;
+    if (!r || r.phase !== 'reviewing' || r.reviewerId !== reviewerId) return 'Only the reviewer hired for this round can submit its verdict';
+    const clean = clipUntrusted(text, VERDICT_MAX);
+    if (!readVerdict(clean)) return 'The verdict must start with APPROVED or CHANGES REQUESTED';
+    this.submitted.set(reviewerId, clean);
+    return undefined;
+  }
+
   onWorker(w: WorkerInfo) {
     if (isReviewer(w, this.reviewerIds)) this.reviewerUpdated(w);
     else this.implementerUpdated(w);
@@ -174,13 +185,16 @@ export class AdversarialReviews {
     if (impl) {
       this.byReviewer.delete(id);
       this.reviewerIds.delete(id);
+      this.submitted.delete(id);
       const r = this.records.get(impl);
       if (r && r.phase === 'reviewing') {
-        r.phase = 'gave-up';
+        // Losing the reviewer is not a finished round. Keep the hold and hire again.
         r.reviewerId = undefined;
-        this.tokens.delete(impl);
+        r.nudged = false;
+        r.hiredAt = undefined;
         this.persist();
-        this.workers.released?.(impl);
+        const live = this.workers.list().find((x) => x.id === impl);
+        if (live?.status === 'done') this.hireReviewer(live);
       }
     }
     if (this.records.has(id)) {
@@ -188,9 +202,9 @@ export class AdversarialReviews {
       if (r.reviewerId) {
         this.byReviewer.delete(r.reviewerId);
         this.reviewerIds.delete(r.reviewerId);
+        this.submitted.delete(r.reviewerId);
       }
       this.records.delete(id);
-      this.tokens.delete(id);
       this.starting.delete(id);
       this.persist();
     }
@@ -206,19 +220,21 @@ export class AdversarialReviews {
     if (r?.phase === 'approved' || r?.phase === 'gave-up') return;
     if (r?.phase === 'reviewing' && r.reviewerId) return;
     if (this.starting.has(w.id)) return;
+    if (r?.phase === 'reviewing' && !r.reviewerId) {
+      this.hireReviewer(w);
+      return;
+    }
     // Hold the queue before hiring, so a done turn cannot finish the task first.
     if (!r || r.phase === 'fixing') {
       const round = (r?.round ?? 0) + 1;
       if (round > MAX_ROUNDS) {
         this.records.set(w.id, { implementerId: w.id, round: r?.round ?? MAX_ROUNDS, phase: 'gave-up' });
-        this.tokens.delete(w.id);
         this.persist();
         this.workers.toast(`🔍 Review of ${w.name} stopped after ${MAX_ROUNDS} rounds without approval`, 'warn');
         this.workers.released?.(w.id);
         return;
       }
       this.records.set(w.id, { implementerId: w.id, round, phase: 'reviewing' });
-      this.tokens.set(w.id, randomBytes(16).toString('hex'));
       this.persist();
     }
     const fetching = this.workers.fetchBase?.();
@@ -244,8 +260,6 @@ export class AdversarialReviews {
       this.workers.toast(`🔍 Couldn't hire a reviewer for ${w.name}: every desk is taken`, 'warn');
       return;
     }
-    const token = this.tokens.get(w.id) ?? randomBytes(16).toString('hex');
-    this.tokens.set(w.id, token);
     const prompt = fillPrompt(this.workers.promptText('worker.review'), {
       name: clipUntrusted(w.name, 80),
       branch: clipUntrusted(w.worktree!.branch, 120),
@@ -254,14 +268,7 @@ export class AdversarialReviews {
       file: VERDICT_FILE,
     });
     const pick = chooseForTask(w.provider ?? this.workers.provider, 'review this change', { job: 'review' });
-    beginOfficeReviewerSpawn(token);
-    let hired: WorkerInfo | string;
-    try {
-      hired = this.workers.spawn(desk, REVIEW_BY, prompt, true, 'agent', w.provider ?? this.workers.provider, pick.model, pick.effort, undefined, this.workers.ownerOf(w.id));
-    } finally {
-      takeOfficeReviewerSpawn();
-      clearOfficeReviewerToken();
-    }
+    const hired = this.workers.spawn(desk, REVIEW_BY, prompt, true, 'agent', w.provider ?? this.workers.provider, pick.model, pick.effort, undefined, this.workers.ownerOf(w.id), true);
     if (typeof hired === 'string') {
       this.workers.toast(`🔍 Couldn't hire a reviewer for ${w.name}: ${hired}`, 'warn');
       return;
@@ -278,26 +285,22 @@ export class AdversarialReviews {
     const implId = this.byReviewer.get(w.id);
     const r = implId ? this.records.get(implId) : undefined;
     if (!r || r.phase !== 'reviewing' || r.reviewerId !== w.id) return;
-    const read = w.worktree ? readVerdictFile(this.workers.projectDir, w.worktree.path) : undefined;
-    const fresh = !!read && (!r.hiredAt || read.mtimeMs + 2_000 >= r.hiredAt);
-    const text = fresh ? read!.text : undefined;
     if (w.worktree) takeVerdictFile(this.workers.projectDir, w.worktree.path);
+    const text = this.submitted.get(w.id);
     const verdict = text !== undefined ? readVerdict(text) : undefined;
-    const token = this.tokens.get(implId!);
-    const tokenOk = !!token && !!text && verdictHasToken(text, token);
-    if (!verdict || !tokenOk) {
+    if (!verdict) {
       if (!r.nudged) {
         r.nudged = true;
         this.persist();
         this.workers.tell(w.id, fillPrompt(this.workers.promptText('worker.verdict'), { file: VERDICT_FILE }));
         return;
       }
-      this.askFix(implId!, r, text?.trim() || 'The reviewer wrote no verdict.');
+      this.askFix(implId!, r, 'The reviewer submitted no verdict.');
       return;
     }
+    this.submitted.delete(w.id);
     if (verdict === 'approved') {
       r.phase = 'approved';
-      this.tokens.delete(implId!);
       this.persist();
       const impl = this.workers.list().find((x) => x.id === implId);
       this.workers.toast(`🔍 ${w.name} approved ${impl?.name ?? 'the work'}`, 'info');
@@ -310,7 +313,7 @@ export class AdversarialReviews {
   private askFix(implId: string, r: Record_, findings: string) {
     r.phase = 'fixing';
     r.nudged = false;
-    this.tokens.delete(implId);
+    if (r.reviewerId) this.submitted.delete(r.reviewerId);
     this.persist();
     this.workers.tell(implId, fillPrompt(this.workers.promptText('worker.fix'), { findings: delimit('findings', findings) }));
     const impl = this.workers.list().find((x) => x.id === implId);
@@ -332,10 +335,8 @@ export class AdversarialReviews {
       for (const item of raw.records) {
         const r = readRecord(item);
         if (!r) continue;
-        // Disk is not enough to skip a review. Tokens are not on disk, so an open review starts over.
-        if (r.phase === 'approved' || r.phase === 'gave-up' || r.phase === 'reviewing') r.phase = 'fixing';
-        r.reviewerId = undefined;
-        this.records.set(r.implementerId, r);
+        // Disk round and phase are not trusted. A restart hires a reviewer again.
+        this.records.set(r.implementerId, { implementerId: r.implementerId, round: 0, phase: 'fixing' });
       }
     } catch {
       // none yet, or unreadable
@@ -379,12 +380,10 @@ function readRecord(value: unknown): Record_ | undefined {
   const r = value as Record<string, unknown>;
   if (typeof r.implementerId !== 'string' || !ID.test(r.implementerId)) return undefined;
   if (typeof r.phase !== 'string' || !PHASES.has(r.phase)) return undefined;
-  if (typeof r.round !== 'number' || !Number.isInteger(r.round) || r.round < 1 || r.round > MAX_ROUNDS + 1) return undefined;
+  if (typeof r.round !== 'number' || !Number.isInteger(r.round) || r.round < 0 || r.round > MAX_ROUNDS + 1) return undefined;
   return {
     implementerId: r.implementerId,
     round: r.round,
     phase: r.phase as Phase,
-    ...(r.nudged === true ? { nudged: true } : {}),
-    ...(typeof r.hiredAt === 'number' ? { hiredAt: r.hiredAt } : {}),
   };
 }

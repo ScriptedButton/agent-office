@@ -63,6 +63,7 @@ export const workerHandlers = {
     if (!w) return;
     const { floor, info } = w;
     // The worker leaves right away; its worktree is dealt with after that, and the outcome follows.
+    // Sending the office reviewer home does not skip the review: the floor hires another.
     const done = floor.sendHome(info.id, CLEANUPS.has(String(msg.cleanup)) ? msg.cleanup : undefined);
     ctx.toastFloor(floor, `${who} sent ${info.name} home`);
     void done.then(({ note, error }) => {
@@ -122,7 +123,7 @@ export const workerHandlers = {
   'worker.prompt'(ctx, c, msg) {
     const who = c.peer.name;
     const w = workerOf(ctx, msg.workerId);
-    const err = w ? w.floor.workers.prompt(w.wid, str(msg.prompt, 20000), who) : 'No such worker';
+    const err = !w ? 'No such worker' : w.floor.reviews.reviewerSet().has(w.wid) ? 'The office reviewer cannot be prompted' : w.floor.workers.prompt(w.wid, str(msg.prompt, 20000), who);
     ctx.warn(c, err);
     const issue = w?.info.kind === 'agent' ? issueNumber(msg.issue) : undefined;
     if (w && !err && issue) {
@@ -173,7 +174,10 @@ export const workerHandlers = {
   },
   'term.input'(ctx, c, msg) {
     const who = c.peer.name;
-    if (c.attached.has(msg.workerId)) ctx.workerFloor(msg.workerId)?.workers.write(msg.workerId, str(msg.data, 64 * 1024), who);
+    if (!c.attached.has(msg.workerId)) return;
+    const floor = ctx.workerFloor(msg.workerId);
+    if (floor?.reviews.reviewerSet().has(msg.workerId)) return ctx.warn(c, 'The office reviewer cannot be typed into');
+    floor?.workers.write(msg.workerId, str(msg.data, 64 * 1024), who);
   },
   'term.typing'(ctx, c, msg) {
     // Everyone else in that terminal sees who's typing. A typist says so about once a second.
