@@ -47,6 +47,8 @@ import { installDocker } from './features/docker';
 import { installDog } from './features/dog';
 import { installEmotes } from './features/emotes';
 import { installExtras } from './features/extras';
+import { installFreeMouse } from './features/freemouse';
+import { installFullscreen } from './features/fullscreen';
 import { installGolf } from './features/golf';
 import { installGong } from './features/gong';
 import { installGallery, installHanging } from './features/hanging';
@@ -187,6 +189,8 @@ parts.talk = installVoice(ctx, { tv: parts.tv });
 installDictation(ctx);
 parts.docker = installDocker(ctx);
 installBuildTasks(ctx);
+installFreeMouse(ctx);
+parts.fullscreen = installFullscreen(ctx);
 parts.hud = installHud(ctx, core, parts);
 
 // ---- Main loop ---------------------------------------------------------------------------------------

@@ -6,7 +6,9 @@ import { IS_MAC } from './termkeys';
 const WORK: readonly (readonly [string, string])[] = [
   ['W A S D', 'Walk (hold Shift to run)'],
   ['Space', 'Jump'],
-  ['Mouse', 'Look around in first person (click to capture the mouse, Esc to free it)'],
+  ['Mouse', 'Look around in first person (click to capture the mouse)'],
+  [IS_MAC ? '⌥ Option' : 'Alt', 'Free the mouse to click what’s on screen: tap to switch between looking and clicking, or hold it, click, and let go'],
+  ['Shift+F', 'Fullscreen, and back (or ⛶ on the top bar). In Chrome and Edge, Esc still closes windows there: hold Esc to leave'],
   ['Click / E', "Use what you look at: hire a worker, open its terminal, read a board, call a meeting in the meeting room, watch the TV, sit on a couch, a beanbag, a chair or the balcony bench (walk off to get up)"],
   ['👥', 'Click someone under "In the office" to walk over to them (on another floor, you ride the elevator first). The line under their name says what they have open or where they are'],
   ['🛗', 'Every project is a floor: step into the elevator on the north wall and press E (or click the project name, top left) to go to another one or add a project. It goes down to the garage too, and back up from there'],

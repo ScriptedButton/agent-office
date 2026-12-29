@@ -30,6 +30,7 @@ import type { installDog } from '../features/dog';
 import type { installDocker } from '../features/docker';
 import type { installEmotes } from '../features/emotes';
 import type { installGolf } from '../features/golf';
+import type { installFullscreen } from '../features/fullscreen';
 import type { installGallery, installHanging } from '../features/hanging';
 import type { installHud } from '../features/hud';
 import type { installJukebox } from '../features/jukebox';
@@ -106,6 +107,7 @@ export interface Parts {
   cabinet: Made<typeof installCabinet>;
   golf: Made<typeof installGolf>;
   bargames: Made<typeof installBarGames>;
+  fullscreen: Made<typeof installFullscreen>;
   hanging: Made<typeof installHanging>;
   climbing: Made<typeof installClimbing>;
   cars: Made<typeof installCars>;
