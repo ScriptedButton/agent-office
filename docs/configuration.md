@@ -21,7 +21,8 @@ agent-office [dir] [options]
       --password <pw>     Office password (env AGENT_OFFICE_PASSWORD)
       --no-open           Don't open the office in your browser when it starts
       --agent <cmd>       Default agent command (default "claude")
-      --agent-args <str>  Extra args for the configured agent, e.g. "--model opus"
+      --agent-args <str>  Extra args for the harness --agent starts, e.g. "--model opus".
+                          Each harness can also get its own command and args in ⚙️ Settings
       --dsh-profile <n>   DeepSeek Harness profile over ACP (default "acp")
       --strata            Point Claude Code, Codex, OpenCode and Pi at a local Strata server
                           (env AGENT_OFFICE_STRATA=1). See [Agents](agents.md#strata)

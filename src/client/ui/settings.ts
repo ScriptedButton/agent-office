@@ -8,6 +8,7 @@ import { THEME_PICKS } from '../../shared/theme';
 import { mapChoices } from '../../shared/maps';
 import { dogSetting } from './settings-dog';
 import { extrasSetting } from './settings-extras';
+import { harnessSetting } from './harness-settings';
 import { h, openModal, timeAgo } from './dom';
 import { agentFields, choiceLabel, officeChoice } from './provider';
 import { openPromptEditor, rewrittenPrompts } from './prompts';
@@ -31,7 +32,7 @@ const PANES: { id: SettingsPane; icon: string; label: string; blurb: string }[] 
   { id: 'sound', icon: '🔊', label: 'Sound & voice', blurb: 'How loud the office is for you, and how voice chat works.' },
   { id: 'notify', icon: '🔔', label: 'Notifications', blurb: 'Hear about a worker that needs someone, or finished, while you’re somewhere else.' },
   { id: 'building', icon: '🏢', label: 'Building', blurb: 'The map, extras, the sky, and where new floors are cloned.' },
-  { id: 'workers', icon: '🤖', label: 'Workers', blurb: 'What workers start on, how many run at once, when they go home and what the office tells them.' },
+  { id: 'workers', icon: '🤖', label: 'Workers', blurb: 'What workers start on, how each harness starts, how many run at once, when they go home and what the office tells them.' },
 ];
 
 /** Who a setting is for, shown by its name: some are yours alone, some the whole office's. */
@@ -300,6 +301,7 @@ export function openSettings(net: Net, settings: Settings, onChange: (s: Setting
   hookRemove.addEventListener('click', () => net.send({ t: 'notify.webhook', url: '' }));
 
   // The worker everyone starts on, unless whoever starts one picks another. Admins pick it.
+  const harness = harnessSetting(net);
   const agent = agentFields(store.project, 'office-agent', officeChoice(store.project));
   let agentTouched = false;
   agent.element.addEventListener('change', () => (agentTouched = true));
@@ -481,6 +483,7 @@ export function openSettings(net: Net, settings: Settings, onChange: (s: Setting
     ],
     workers: [
       setting('Default worker', 'office', agentNow, agent.element, agentActions, agentNote),
+      setting('Harnesses', 'office', harness.section),
       setting('Worker limit', 'office', limitRow, limitNote),
       setting('Workers whose pull request merged', 'office', leaveRow, leaveNote),
       setting('Prompts', 'office', promptsOpen, promptsNote),
@@ -531,6 +534,7 @@ export function openSettings(net: Net, settings: Settings, onChange: (s: Setting
   const offLimit = [store.on('machine', paintLimit), store.on('me', paintLimit)];
   const offDir = [store.on('projectsDir', paintDir), store.on('me', paintDir)];
   const offPrompts = [store.on('prompts', paintAgent), store.on('prompts', paintPrompts), store.on('me', paintAgent), store.on('me', paintPrompts)];
+  const offHarness = [store.on('harnesses', harness.paint), store.on('me', harness.paint)];
   const modal = openModal(el, {
     doing: '⚙️ in settings',
     onClose: () => {
@@ -544,6 +548,7 @@ export function openSettings(net: Net, settings: Settings, onChange: (s: Setting
       offLimit.forEach((off) => off());
       offDir.forEach((off) => off());
       offPrompts.forEach((off) => off());
+      offHarness.forEach((off) => off());
     },
   });
   show(first ?? lastPane);

@@ -10,7 +10,7 @@
 .provider-model select { font-weight: 800; }
 .provider-model select:disabled { opacity: .55; cursor: not-allowed; }
 .provider-model-hint { grid-column: 1 / -1; color: var(--muted); font-size: 11px; font-weight: 700; line-height: 1.25; }
-/* Which worker to start: the office's default on a line, and the fields under it once ✏️ Edit opens them. */
+/* Which worker to start: the harness list is always there, and model and effort open with ✏️ Edit. */
 .provider-pick { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; min-width: 0; }
 .provider-pick > .provider-choice { margin-top: 0; }
 .provider-summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }

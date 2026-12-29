@@ -6,6 +6,7 @@ import type { EmoteId } from '../emotes.js';
 import type { DrinkId } from '../rooftop.js';
 import type { Me } from './accounts.js';
 import type { FloorInfo, FloorView, ProjectsDirState } from './floors.js';
+import type { HarnessesState } from './harnesses.js';
 import type { ExtrasState, LeaveOnMergeState, MachineState, MapState, NotifyState, PromptsState, SkyState, ThemeState, UpgradeState } from './settings.js';
 import type { PlanLimits, UsageState } from './usage.js';
 
@@ -137,6 +138,8 @@ export type PresenceServerMsg =
       leaveOnMerge: LeaveOnMergeState;
       /** Toys, holidays and lounge extras: off until someone turns them on. */
       extras: ExtrasState;
+      /** Each harness's command, extra args, and whether it's installed. */
+      harnesses: HarnessesState;
     } & FloorView)
   | { t: 'peer.join'; peer: PeerInfo }
   | { t: 'peer.update'; peer: PeerInfo }

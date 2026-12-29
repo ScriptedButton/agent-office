@@ -35,6 +35,8 @@ type ToastLevel = 'info' | 'warn' | 'error';
 export interface FloorContext {
   agentCmd: string;
   agentArgs: string[];
+  /** Each harness's command and extra args (see HarnessSetup). */
+  harnesses?: import('./workers/launch.js').HarnessLaunch;
   /** The DSH profile DeepSeek Harness workers boot (see server/dsh.ts). */
   dshProfile: string;
   hook: HookEnv;
@@ -209,6 +211,7 @@ export class Floor {
       ctx.prompts,
       ctx.runAs,
       ctx.dshProfile,
+      ctx.harnesses,
     );
     this.workers.wing = () => this.plan.wing;
 
