@@ -28,10 +28,10 @@ declare module '../types' {
 /** Rugs under each desk cluster. */
 export const rugs: Fixture = (site) => {
   [
-    [-10.5, -4],
-    [-1.5, -4],
-    [-10.5, 4],
-    [-1.5, 4],
+    [-9.6, -2.8],
+    [-2.6, -2.8],
+    [-9.6, 2.8],
+    [-2.6, 2.8],
   ].forEach(([x, z], i) => {
     const rug = mesh(roundedBox(6.2, 0.02, 4.6, 0.6), toon(PALETTE.rugs[i]), x, 0.011, z, false);
     site.group.add(rug);
@@ -123,25 +123,25 @@ export const machineMonitor: Fixture<'machineScreen'> = (site) => {
 export const lounge: Fixture = (site) => {
   // The couch, its back to the room, turned from the model's +z to face the TV on the east wall (+x).
   const couch = loungeCouch();
-  couch.position.set(10.5, 0, 0);
+  couch.position.set(5.6, 0, 0);
   couch.rotation.y = Math.PI / 2;
   site.group.add(couch);
   // Its top on the seat cushions, so someone standing on the couch stands on them.
-  site.colliders.push({ minX: 10, maxX: 11, minZ: -2.2, maxZ: 2.2, top: 0.47 });
+  site.colliders.push({ minX: 5.1, maxX: 6.1, minZ: -2.2, maxZ: 2.2, top: 0.47 });
   seatable(couch, 'couch', 2.6, site.interactables);
 
   const table = coffeeTable();
-  table.position.set(13, 0, 0);
+  table.position.set(8.1, 0, 0);
   site.group.add(table);
-  site.colliders.push({ minX: 12.2, maxX: 13.8, minZ: -0.8, maxZ: 0.8, top: 0.46 });
-  const rug = mesh(roundedBox(7, 0.02, 7, 1.2), toon('#ffc6ff'), 13.4, 0.011, 0, false);
+  site.colliders.push({ minX: 7.3, maxX: 8.9, minZ: -0.8, maxZ: 0.8, top: 0.46 });
+  const rug = mesh(roundedBox(7, 0.02, 7, 1.2), toon('#ffc6ff'), 10.5, 0.011, 0, false);
   site.group.add(rug);
 
   // A pouf either side of the lounge (the seats still called beanbags), turned to the TV like whoever sits on it.
   for (const [i, [color, x, z]] of (
     [
-      ['#06d6a0', 12.5, 3.5],
-      ['#ffd166', 14.5, -3.4],
+      ['#06d6a0', 8.0, 3.2],
+      ['#ffd166', 10.2, -3.0],
     ] as const
   ).entries()) {
     const id = `lounge-beanbag-${i + 1}`;
@@ -178,11 +178,11 @@ export const lamps: Fixture = (site) => {
   const night = site.get('night');
   const lampY = 4.05;
   for (const [x, z] of [
-    [-10.5, -4],
-    [-1.5, -4],
-    [-10.5, 4],
-    [-1.5, 4],
-    [13, 0],
+    [-9.6, -2.8],
+    [-2.6, -2.8],
+    [-9.6, 2.8],
+    [-2.6, 2.8],
+    [8.1, 0],
   ]) {
     const lamp = pendant(WALL_HEIGHT - lampY);
     lamp.position.set(x, lampY, z);

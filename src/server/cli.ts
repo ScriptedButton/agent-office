@@ -22,6 +22,10 @@ if (argv[0] === 'tunnel') {
   const { tunnelCommand } = await import('./tunnel/index.js');
   process.exit(await tunnelCommand(argv.slice(1)));
 }
+if (argv[0] === 'live') {
+  const { liveCommand } = await import('./live/run.js');
+  process.exit(await liveCommand(argv.slice(1)));
+}
 
 const cfg = loadConfig(argv);
 await ensureSelfSigned(cfg);

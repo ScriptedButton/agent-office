@@ -8,7 +8,7 @@ import { BALCONY, FLOOR, LOFT, WALL_HEIGHT } from './layout.js';
  * The hoop, on the west wall between the exit door and the kitchen, facing into the room (+x).
  * `face` is the backboard's front, `rim` the middle of the ring (`r` to the middle of its tube).
  */
-const HOOP_Z = 10.1;
+const HOOP_Z = 8.15;
 const HOOP_FACE = FLOOR.minX + 0.62;
 export const HOOP = {
   z: HOOP_Z,

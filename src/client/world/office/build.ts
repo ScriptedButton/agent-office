@@ -15,6 +15,7 @@ import { green, tee } from '../../features/golf/world';
 import { stack } from '../stack';
 import { tower } from '../tower';
 import { hoop } from '../../features/basketball/world';
+import { aquarium } from '../../features/aquarium/world';
 import { kitchen } from '../kitchen';
 import { signs } from '../desksigns';
 import type { Collider, DeskView, Interactable, Office, OfficeHandles } from '../types';
@@ -60,6 +61,7 @@ function floorPlan() {
     cabinet,
     bookshelf,
     kitchen,
+    aquarium,
     plants,
     lamps,
     wing,

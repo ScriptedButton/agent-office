@@ -78,6 +78,7 @@ Usage:
   agent-office prune [dir] [--dry-run] [--force]
   agent-office accounts [list|invite|revoke|role|password] ...
   agent-office tunnel [office@address | url]
+  agent-office live [options]
 
 Runs the office. Every project is a floor of the building: ride the elevator,
 pick one of the repositories your \`gh\` login can see, and the office clones it
@@ -104,6 +105,8 @@ Commands:
   tunnel                  On your own computer, for an office that runs somewhere
                           else: every web server a worker starts there opens on the
                           same port here, by itself (see tunnel --help)
+  live                    Development office on the usual port: pull requests
+                          merged to main reload it, with no rebuild or port switch
 
 Options:
       --home <dir>        Where the office keeps its data when no [dir] is given

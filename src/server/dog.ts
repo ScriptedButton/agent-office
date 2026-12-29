@@ -9,12 +9,12 @@ import type { PeerInfo, WorkerInfo } from '../shared/protocol.js';
 
 /** Spots on the lounge rug, by the TV. */
 const LOUNGE: Pt[] = [
-  [16, 1.6],
-  [16, -1.5],
-  [14.8, 1.9],
-  [11.8, 2.4],
-  [11.8, -2.6],
-  [14.6, -1.3],
+  [13.2, 1.6],
+  [13.2, -1.5],
+  [12.0, 1.9],
+  [9.0, 2.4],
+  [9.0, -2.6],
+  [11.8, -1.3],
 ];
 
 const TROT = 1.3;
