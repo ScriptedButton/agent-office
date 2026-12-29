@@ -375,6 +375,8 @@ deploy/coolify.sh ssh 'node /opt/agent-office/bin/agent-office.js accounts invit
 | W A S D | Walk (hold Shift to run) |
 | Space | Jump |
 | Mouse drag / wheel | Orbit / zoom the camera |
+| Alt (⌥ Option) | Free the mouse to click what's on screen: tap to switch, or hold, click and let go |
+| Shift + F | Fullscreen (or **⛶** on the top bar) |
 | E | Interact: hire a worker, open its terminal, read a board, sit down, ride the elevator |
 | P | Give a task to a new worker, or to the one at this desk |
 | C | See a worker's changes: diff, commit, open a PR |

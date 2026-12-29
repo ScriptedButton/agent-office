@@ -27,13 +27,13 @@ import { openUpgrade } from '../../ui/upgrade';
 import { openWhiteboard } from '../whiteboard/ui';
 import { describeSky } from '../../world/sky';
 
-export type HudParts = Pick<Parts, 'worlds' | 'place' | 'travel' | 'you' | 'actions' | 'waiting' | 'meeting' | 'bookshelf' | 'hanging' | 'talk' | 'notifier'>;
+export type HudParts = Pick<Parts, 'worlds' | 'place' | 'travel' | 'you' | 'actions' | 'waiting' | 'meeting' | 'bookshelf' | 'hanging' | 'talk' | 'notifier' | 'fullscreen'>;
 
 /** Listens for clicks on the HUD and the project, registers what the HUD follows (see mountHud), and binds Tab, H and F. */
 export function installHud(ctx: Ctx, core: CoreState, parts: HudParts) {
   const { net, voice, settings, player, sound } = ctx;
   const { inOffice } = parts.worlds;
-  const { travel, waiting, actions, hanging, talk } = parts;
+  const { travel, waiting, actions, hanging, talk, fullscreen } = parts;
 
   // Buttons must not keep focus, or Space (jump) would click them again.
   $('hud').addEventListener('click', (e) => {
@@ -95,6 +95,22 @@ export function installHud(ctx: Ctx, core: CoreState, parts: HudParts) {
       { id: 'team', icon: '👥', label: 'Invite teammates', section: 'Together', shown: () => store.invites, run: () => openTeam(net) },
       { id: 'accounts', icon: '🔑', label: 'Accounts', section: 'Together', shown: () => store.me.admin, title: () => 'Invite people, see who has an account, revoke them', run: () => openAccounts(net) },
       { id: 'signins', icon: '🔐', label: 'Your sign-ins', section: 'Together', shown: () => !!store.me.account, tone: () => (needsSigningIn() ? 'danger' : undefined), status: needsSigningIn, chip: () => 'Sign in to Claude', title: () => 'The Claude plan and GitHub account your workers run on: your own', run: () => openSignIns(net) },
+      // Always up on the top bar, so it's one click away.
+      {
+        id: 'fullscreen',
+        icon: '⛶',
+        label: () => (fullscreen.active() ? 'Leave fullscreen' : 'Fullscreen'),
+        section: 'Office',
+        key: '⇧F',
+        shown: fullscreen.available,
+        status: fullscreen.available,
+        on: fullscreen.active,
+        run: () => {
+          fullscreen.toggle();
+          // Clicked from the top bar, you're going straight back to looking around.
+          if (player.canLock) player.lock(true);
+        },
+      },
       { id: 'settings', icon: '⚙️', label: 'Settings', section: 'Office', run: showSettings },
       { id: 'help', icon: '❓', label: 'Controls', section: 'Office', key: 'H', run: openHelp },
       { id: 'lite', icon: '📱', label: '2D view', section: 'Office', title: () => 'The workers, their terminals and the boards without the 3D: for a phone or a slow computer', run: () => location.assign('/lite') },
@@ -130,6 +146,7 @@ export function installHud(ctx: Ctx, core: CoreState, parts: HudParts) {
     settings,
     () => saveSettings(settings),
   );
+  document.addEventListener('fullscreenchange', () => hud.refresh());
   ctx.keys.bind({
     code: 'Tab',
     preventDefault: true,
