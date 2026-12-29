@@ -89,7 +89,10 @@ agent-office --port 4700
 agent-office --agent pi                     # default agent: claude, codex, opencode, grok, muse, dsh, pi or cursor-agent
 agent-office --no-open                      # print the sign-in link instead of opening a browser
 agent-office setup                          # the first-start walkthrough again (office stopped)
+agent-office wizard                         # desktop window for the same settings, keys and restart
 ```
+
+`agent-office wizard` opens a local window on this computer. It walks through the folders, port, password, `CURSOR_API_KEY` and the other environment the office reads, and the command-line options below. From that window you can start, stop or restart the office. Secrets stay in this user's config folder and are never shown in full. The wizard is not a page office visitors can open. Saved settings apply the next time the office starts, including a plain `agent-office`.
 
 Every option is in [docs/configuration.md](docs/configuration.md). Choosing models and providers per worker is in [docs/agents.md](docs/agents.md).
 

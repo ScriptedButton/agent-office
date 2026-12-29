@@ -56,6 +56,7 @@ They're in `core/registry.ts`, and each is a field of `ctx`. Every registration 
 - **`workers/`** is the worker manager (`WorkerManager` in `workers/manager.ts`) and its pieces: worktrees, pull requests, tasks, terminals, ACP workers, and saving to `workers.json`. `src/server/workers.ts` re-exports it for the modules that imported it from there.
 - **`providers/`** holds one adapter per agent CLI (see [Adding an agent provider](#adding-an-agent-provider)).
 - **`tunnel/`** is `agent-office tunnel`, the one part that runs on someone's own computer instead of the office's: it asks the office for the workers' web servers (`/api/services`, in `http/routes/services.ts`) and listens on each one's port there. It imports nothing from the office but what the two say to each other (`tunnel/wire.ts`) and the cookie's name.
+- **`wizard/`** is `agent-office wizard`: a loopback-only desktop window for the office's own flags, the environment it reads, worker keys such as `CURSOR_API_KEY`, and start / stop / restart. It is not served to office visitors, and it does not go through the office HTTP routes or the browser protocol.
 
 The rest of `src/server/` is a module per service or per thing a floor keeps (`dog.ts`, `jukebox.ts`, `queue.ts`, `meetings.ts`, `extras.ts`), made by the office or by each `Floor` (`floor.ts`). Extras (toys, holidays and lounge extras) are a building-wide setting, off by default; `features/extras/` hides them on the client.
 

@@ -61,4 +61,22 @@ agent-office tunnel [office@address | url] [--port <n>] [--office-port <n>] [--n
   a worker starts there opens on the same port here, by itself, and closes when
   the worker stops it. Given an SSH address it opens the tunnel to the office too.
   See docs/tunnel.md.
+
+agent-office wizard [--port <n>] [--no-open]
+
+  A desktop window on this computer for setting up and managing the office.
+  It covers the options above, the environment those options read (`PORT`,
+  `AGENT_OFFICE_HOME`, `AGENT_OFFICE_PASSWORD`, `AGENT_OFFICE_TURN`, …), and
+  keys workers inherit: `CURSOR_API_KEY` (a Cursor worker signs in with it
+  when it is set), `ANTHROPIC_API_KEY` and `CLAUDE_CODE_OAUTH_TOKEN`.
+  Start, stop and restart the office from the same window. Restart sends
+  SIGTERM, so workers keep running for the next office; stop is the same
+  close as Ctrl+C.
+
+  The wizard listens on 127.0.0.1 only. It is not a page office visitors
+  can open. Settings and secrets are saved in
+  `~/.config/agent-office/wizard/wizard.json` (or `$XDG_CONFIG_HOME`), mode
+  0600. A saved key is shown only as its last four characters. The next
+  `agent-office` start picks the saved values up when the command line and
+  the environment leave them unset.
 ```
