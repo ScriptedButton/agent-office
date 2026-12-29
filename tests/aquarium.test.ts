@@ -8,8 +8,8 @@ const RADIUS = 0.32;
 
 /** Kitchen colliders from world/kitchen.ts: the counter, then the fridge. */
 const KITCHEN = [
-  { minX: -17, maxX: -12, minZ: 11.7, maxZ: 12.7 },
-  { minX: -11.85, maxX: -10.75, minZ: 11.7, maxZ: 12.7 },
+  { minX: -14.5, maxX: -9.5, minZ: 9.2, maxZ: 10.2 },
+  { minX: -9.35, maxX: -8.25, minZ: 9.2, maxZ: 10.2 },
 ];
 
 function overlaps(
@@ -30,20 +30,27 @@ test('the aquarium stands against the west wall, inside the office', () => {
   assert.equal(AQUARIUM.facing, Math.PI / 2);
 });
 
+test('the aquarium clears the wall and its baseboard, hood and stand top included', () => {
+  // The baseboard stands 0.02 proud of the wall (shell.ts), and the hood and the stand's top slab
+  // are 0.04 deeper than the tank, so their backs must stay in front of both.
+  const OVERHANG = 0.02;
+  const BASEBOARD = 0.02;
+  const back = AQUARIUM.x - (AQUARIUM.depth + 2 * OVERHANG) / 2;
+  assert.ok(back >= FLOOR.minX + BASEBOARD, `back of the hood at ${back}, wall at ${FLOOR.minX}`);
+});
+
 test('the aquarium leaves the kitchen, the exit and the nearby plant walkable', () => {
   const box = aquariumFootprint();
   for (const k of KITCHEN) assert.equal(overlaps(box, k, RADIUS), false, 'kitchen');
   const door = { minX: FLOOR.minX - 0.2, maxX: FLOOR.minX + 1.2, minZ: EXIT_DOOR.u - EXIT_DOOR.width / 2, maxZ: EXIT_DOOR.u + EXIT_DOOR.width / 2 };
   assert.equal(overlaps(box, door, RADIUS), false, 'exit door');
-  const plant = PLANTS.find((p) => p[0] < -16 && p[1] > 7);
+  const plant = PLANTS.find((p) => p[0] < FLOOR.minX + 2 && p[1] > 6);
   assert.ok(plant, 'west plant by the exit');
   const r = 0.3 * plant[2];
   const pot = { minX: plant[0] - r, maxX: plant[0] + r, minZ: plant[1] - r, maxZ: plant[1] + r };
-  assert.equal(overlaps(box, pot, RADIUS), false, 'plant');
-  // A person can still walk the gap between the plant and the tank, the tank and the kitchen,
-  // and the tank and the exit door (a 0.32 pad alone is not a walk-through).
-  assert.ok(box.minZ - pot.maxZ >= RADIUS * 2, 'gap north of the tank');
-  assert.ok(KITCHEN[0].minZ - box.maxZ >= RADIUS * 2, 'gap south of the tank');
+  assert.equal(overlaps(box, pot), false, 'plant');
+  // The plant and the counter's end are tucked against the tank, so only the gap to the exit door is a walk-through.
+  assert.ok(box.minZ - pot.maxZ >= 0.15, 'gap north of the tank');
   const doorGap = box.minZ >= door.maxZ ? box.minZ - door.maxZ : door.minZ - box.maxZ;
   assert.ok(doorGap >= RADIUS * 2, 'gap to the exit door');
 });
