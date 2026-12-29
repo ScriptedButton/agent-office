@@ -20,6 +20,8 @@ import { openBoard } from './ui/boards';
 import type { BoardActions } from './ui/github/prompts';
 import { openPull, routePullMessage } from './ui/pull';
 import { openQueue } from './ui/queue';
+import { openDocker } from './ui/docker';
+import { takeDockerLogs } from './ui/docker-logs';
 import { openAsk } from './ui/ask';
 import { openMeeting, type MeetingPreset } from './ui/meeting';
 import { openSignIns } from './ui/signins';
@@ -82,6 +84,9 @@ net.onMessage((msg) => {
         net.expectRestart();
         toast('⬆️ The office is restarting on its new version. Back in a minute.');
       }
+      break;
+    case 'docker.logs':
+      takeDockerLogs(msg.id, msg.text, msg.error);
       break;
   }
 });
@@ -321,6 +326,7 @@ $('btn-issues').addEventListener('click', () => openBoard('issues', net, boardAc
 $('btn-pulls').addEventListener('click', () => openBoard('pulls', net, boardActions()));
 $('btn-queue').addEventListener('click', () => openQueue(net, { openTerminal: openWorker }));
 $('btn-new').addEventListener('click', () => sendToWorker('✨ New task'));
+$('btn-docker').addEventListener('click', () => openDocker(net));
 
 function renderNav() {
   const count = (id: string, n: number) => ($(id).querySelector('.n')!.textContent = n ? String(n) : '');
