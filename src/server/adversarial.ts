@@ -2,25 +2,32 @@
 // to challenge the change. The implementer's queue task stays open until that review approves,
 // or until the round limit is reached. Reviewers, board agents, meetings and shells are left alone.
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { closeSync, constants, fstatSync, lstatSync, mkdirSync, openSync, readSync, realpathSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { AgentEffort, AgentProvider, WorkerInfo, WorkerKind } from '../shared/protocol.js';
 import { DESK_BY_ID, nextFreeSeat } from '../shared/layout.js';
 import { fillPrompt } from '../shared/prompts.js';
-import { chooseForTask } from './craft.js';
+import { beginOfficeReviewerSpawn, chooseForTask, takeOfficeReviewerSpawn } from './craft.js';
 import type { PromptId } from '../shared/prompts.js';
 
+/** Display label only. Reviewer identity is an office-only spawn mark and the recorded worker id. */
 export const REVIEW_BY = 'office (review)';
 export const VERDICT_FILE = '.review-verdict.md';
 export const MAX_ROUNDS = 3;
+export const VERDICT_MAX = 16_384;
+export const PROMPT_SNIPPET_MAX = 4_000;
 
-export function isReviewer(w: Pick<WorkerInfo, 'createdBy'>): boolean {
-  return w.createdBy === REVIEW_BY;
+const PHASES = new Set(['reviewing', 'fixing', 'approved', 'gave-up']);
+const ID = /^[a-f0-9]{8,32}$/;
+
+export function isReviewer(w: Pick<WorkerInfo, 'id'>, reviewers: ReadonlySet<string>): boolean {
+  return reviewers.has(w.id);
 }
 
 /** A desk implementer the office will send a reviewer after: a task, its own worktree, not a station or meeting. */
-export function shouldReview(w: WorkerInfo): boolean {
-  if (w.kind !== 'agent' || !w.worktree || !w.prompt?.trim() || w.meeting || isReviewer(w)) return false;
+export function shouldReview(w: WorkerInfo, reviewers: ReadonlySet<string> = new Set()): boolean {
+  if (w.kind !== 'agent' || !w.worktree || !w.prompt?.trim() || w.meeting || isReviewer(w, reviewers)) return false;
   if (DESK_BY_ID.get(w.deskId)?.station) return false;
   return true;
 }
@@ -33,6 +40,48 @@ export function readVerdict(text: string): 'approved' | 'changes' | undefined {
   return undefined;
 }
 
+export function clipUntrusted(text: string, max = PROMPT_SNIPPET_MAX): string {
+  const clean = text.replace(/\r\n?/g, '\n').replace(/\0/g, '');
+  return clean.length > max ? `${clean.slice(0, max)}\n…` : clean;
+}
+
+/** Wraps untrusted text so it cannot close the fence and continue as instructions. */
+export function delimit(label: string, text: string): string {
+  const body = clipUntrusted(text).split(`----- end ${label} -----`).join('----- end -----');
+  return `----- begin ${label} -----\n${body}\n----- end ${label} -----`;
+}
+
+/**
+ * Reads `.review-verdict.md` only as a regular file inside the reviewer's real worktree.
+ * Symlinks, paths that escape the project, and oversized files are refused.
+ */
+export function readVerdictFile(projectDir: string, worktreePath: string): string | undefined {
+  if (!worktreePath || path.isAbsolute(worktreePath) || worktreePath.split(/[\\/]/).includes('..')) return undefined;
+  let fd: number | undefined;
+  try {
+    const root = realpathSync(projectDir);
+    const tree = realpathSync(path.resolve(root, worktreePath));
+    const treeRel = path.relative(root, tree);
+    if (!treeRel || treeRel === '..' || treeRel.startsWith(`..${path.sep}`) || path.isAbsolute(treeRel)) return undefined;
+    const file = path.join(tree, VERDICT_FILE);
+    const listed = lstatSync(file);
+    if (!listed.isFile() || listed.isSymbolicLink() || listed.size > VERDICT_MAX) return undefined;
+    fd = openSync(file, constants.O_RDONLY | constants.O_NOFOLLOW);
+    const stat = fstatSync(fd);
+    if (!stat.isFile() || stat.size > VERDICT_MAX) return undefined;
+    const real = realpathSync(file);
+    const inside = path.relative(tree, real);
+    if (!inside || inside === '..' || inside.startsWith(`..${path.sep}`) || path.isAbsolute(inside)) return undefined;
+    const buf = Buffer.alloc(stat.size);
+    const n = readSync(fd, buf, 0, buf.length, 0);
+    return buf.subarray(0, n).toString('utf8');
+  } catch {
+    return undefined;
+  } finally {
+    if (fd !== undefined) closeSync(fd);
+  }
+}
+
 type Phase = 'reviewing' | 'fixing' | 'approved' | 'gave-up';
 
 interface Record_ {
@@ -41,6 +90,8 @@ interface Record_ {
   round: number;
   phase: Phase;
   nudged?: boolean;
+  token?: string;
+  hiredAt?: number;
 }
 
 export interface ReviewWorkers {
@@ -55,13 +106,13 @@ export interface ReviewWorkers {
   provider: AgentProvider;
   wing?: () => number;
   fetchBase?: () => Promise<void> | undefined;
-  /** Called when a held queue task may finish (approved or gave up). */
   released?(implementerId: string): void;
 }
 
 export class AdversarialReviews {
   private records = new Map<string, Record_>();
   private byReviewer = new Map<string, string>();
+  private reviewerIds = new Set<string>();
   private statePath: string;
   private starting = new Set<string>();
 
@@ -73,14 +124,19 @@ export class AdversarialReviews {
     this.restore();
   }
 
+  reviewerSet(): ReadonlySet<string> {
+    return this.reviewerIds;
+  }
+
   /** A queue task for this worker must not finish while a review is still open. */
   holding(workerId: string): boolean {
+    if (this.starting.has(workerId)) return true;
     const r = this.records.get(workerId);
     return !!r && r.phase !== 'approved' && r.phase !== 'gave-up';
   }
 
   onWorker(w: WorkerInfo) {
-    if (isReviewer(w)) this.reviewerUpdated(w);
+    if (isReviewer(w, this.reviewerIds)) this.reviewerUpdated(w);
     else this.implementerUpdated(w);
   }
 
@@ -88,6 +144,7 @@ export class AdversarialReviews {
     const impl = this.byReviewer.get(id);
     if (impl) {
       this.byReviewer.delete(id);
+      this.reviewerIds.delete(id);
       const r = this.records.get(impl);
       if (r && r.phase === 'reviewing') {
         r.phase = 'gave-up';
@@ -98,8 +155,12 @@ export class AdversarialReviews {
     }
     if (this.records.has(id)) {
       const r = this.records.get(id)!;
-      if (r.reviewerId) this.byReviewer.delete(r.reviewerId);
+      if (r.reviewerId) {
+        this.byReviewer.delete(r.reviewerId);
+        this.reviewerIds.delete(r.reviewerId);
+      }
       this.records.delete(id);
+      this.starting.delete(id);
       this.persist();
     }
   }
@@ -109,10 +170,24 @@ export class AdversarialReviews {
   }
 
   private implementerUpdated(w: WorkerInfo) {
-    if (w.status !== 'done' || !shouldReview(w)) return;
+    if (w.status !== 'done' || !shouldReview(w, this.reviewerIds)) return;
     const r = this.records.get(w.id);
-    if (r?.phase === 'approved' || r?.phase === 'gave-up' || r?.phase === 'reviewing') return;
+    if (r?.phase === 'approved' || r?.phase === 'gave-up') return;
+    if (r?.phase === 'reviewing' && r.reviewerId) return;
     if (this.starting.has(w.id)) return;
+    // Hold the queue before hiring, so a done turn cannot finish the task first.
+    if (!r || r.phase === 'fixing') {
+      const round = (r?.round ?? 0) + 1;
+      if (round > MAX_ROUNDS) {
+        this.records.set(w.id, { implementerId: w.id, round: r?.round ?? MAX_ROUNDS, phase: 'gave-up' });
+        this.persist();
+        this.workers.toast(`🔍 Review of ${w.name} stopped after ${MAX_ROUNDS} rounds without approval`, 'warn');
+        this.workers.released?.(w.id);
+        return;
+      }
+      this.records.set(w.id, { implementerId: w.id, round, phase: 'reviewing', token: randomBytes(16).toString('hex') });
+      this.persist();
+    }
     const fetching = this.workers.fetchBase?.();
     if (fetching) {
       this.starting.add(w.id);
@@ -120,6 +195,7 @@ export class AdversarialReviews {
         this.starting.delete(w.id);
         const live = this.workers.list().find((x) => x.id === w.id);
         if (live) this.hireReviewer(live);
+        else this.workers.released?.(w.id);
       });
       return;
     }
@@ -127,37 +203,38 @@ export class AdversarialReviews {
   }
 
   private hireReviewer(w: WorkerInfo) {
-    if (w.status !== 'done' || !shouldReview(w)) return;
+    if (w.status !== 'done' || !shouldReview(w, this.reviewerIds)) return;
     const prev = this.records.get(w.id);
-    if (prev?.phase === 'approved' || prev?.phase === 'gave-up' || prev?.phase === 'reviewing') return;
-    const round = (prev?.round ?? 0) + 1;
-    if (round > MAX_ROUNDS) {
-      this.records.set(w.id, { implementerId: w.id, round: prev?.round ?? MAX_ROUNDS, phase: 'gave-up' });
-      this.persist();
-      this.workers.toast(`🔍 Review of ${w.name} stopped after ${MAX_ROUNDS} rounds without approval`, 'warn');
-      this.workers.released?.(w.id);
-      return;
-    }
+    if (!prev || prev.phase !== 'reviewing' || prev.reviewerId) return;
     const desk = nextFreeSeat((id) => this.workers.occupied(id), this.workers.wing?.() ?? 0)?.id;
     if (!desk) {
       this.workers.toast(`🔍 Couldn't hire a reviewer for ${w.name}: every desk is taken`, 'warn');
       return;
     }
+    const token = prev.token ?? randomBytes(16).toString('hex');
     const prompt = fillPrompt(this.workers.promptText('worker.review'), {
-      name: w.name,
-      branch: w.worktree!.branch,
-      path: w.worktree!.path,
-      task: w.prompt ?? '',
+      name: clipUntrusted(w.name, 80),
+      branch: clipUntrusted(w.worktree!.branch, 120),
+      path: clipUntrusted(w.worktree!.path, 200),
+      task: delimit('task', w.prompt ?? ''),
       file: VERDICT_FILE,
+      token,
     });
-    const pick = chooseForTask(w.provider ?? this.workers.provider, prompt, { job: 'review' });
-    const hired = this.workers.spawn(desk, REVIEW_BY, prompt, true, 'agent', w.provider ?? this.workers.provider, pick.model, pick.effort, undefined, this.workers.ownerOf(w.id));
+    const pick = chooseForTask(w.provider ?? this.workers.provider, 'review this change', { job: 'review' });
+    beginOfficeReviewerSpawn();
+    let hired: WorkerInfo | string;
+    try {
+      hired = this.workers.spawn(desk, REVIEW_BY, prompt, true, 'agent', w.provider ?? this.workers.provider, pick.model, pick.effort, undefined, this.workers.ownerOf(w.id));
+    } finally {
+      takeOfficeReviewerSpawn();
+    }
     if (typeof hired === 'string') {
       this.workers.toast(`🔍 Couldn't hire a reviewer for ${w.name}: ${hired}`, 'warn');
       return;
     }
-    this.records.set(w.id, { implementerId: w.id, reviewerId: hired.id, round, phase: 'reviewing' });
+    this.records.set(w.id, { ...prev, reviewerId: hired.id, token, hiredAt: Date.now() });
     this.byReviewer.set(hired.id, w.id);
+    this.reviewerIds.add(hired.id);
     this.persist();
     this.workers.toast(`🔍 ${hired.name} is reviewing ${w.name}'s work`, 'info');
   }
@@ -167,17 +244,17 @@ export class AdversarialReviews {
     const implId = this.byReviewer.get(w.id);
     const r = implId ? this.records.get(implId) : undefined;
     if (!r || r.phase !== 'reviewing' || r.reviewerId !== w.id) return;
-    const file = w.worktree ? path.join(this.workers.projectDir, w.worktree.path, VERDICT_FILE) : '';
-    const text = file && existsSync(file) ? readFileSync(file, 'utf8') : '';
-    const verdict = readVerdict(text);
-    if (!verdict) {
+    const text = w.worktree ? readVerdictFile(this.workers.projectDir, w.worktree.path) : undefined;
+    const verdict = text !== undefined ? readVerdict(text) : undefined;
+    const tokenOk = !!r.token && !!text && text.includes(`REVIEW-TOKEN: ${r.token}`);
+    if (!verdict || !tokenOk) {
       if (!r.nudged) {
         r.nudged = true;
         this.persist();
-        this.workers.tell(w.id, fillPrompt(this.workers.promptText('worker.verdict'), { file: VERDICT_FILE }));
+        this.workers.tell(w.id, fillPrompt(this.workers.promptText('worker.verdict'), { file: VERDICT_FILE, token: r.token ?? '' }));
         return;
       }
-      this.askFix(implId!, r, text.trim() || 'The reviewer wrote no verdict.');
+      this.askFix(implId!, r, text?.trim() || 'The reviewer wrote no verdict.');
       return;
     }
     if (verdict === 'approved') {
@@ -188,37 +265,81 @@ export class AdversarialReviews {
       this.workers.released?.(implId!);
       return;
     }
-    this.askFix(implId!, r, text);
+    this.askFix(implId!, r, text ?? '');
   }
 
   private askFix(implId: string, r: Record_, findings: string) {
     r.phase = 'fixing';
     r.nudged = false;
     this.persist();
-    this.workers.tell(implId, fillPrompt(this.workers.promptText('worker.fix'), { findings }));
+    this.workers.tell(implId, fillPrompt(this.workers.promptText('worker.fix'), { findings: delimit('findings', findings) }));
     const impl = this.workers.list().find((x) => x.id === implId);
     this.workers.toast(`🔍 ${impl?.name ?? 'The worker'} has review findings to fix`, 'info');
   }
 
   private restore() {
+    let fd: number | undefined;
     try {
-      const raw = JSON.parse(readFileSync(this.statePath, 'utf8')) as { records?: Record_[] };
-      for (const r of raw.records ?? []) {
-        if (!r?.implementerId || !r.phase) continue;
+      const listed = lstatSync(this.statePath);
+      if (!listed.isFile() || listed.isSymbolicLink() || listed.size > 1_000_000) return;
+      fd = openSync(this.statePath, constants.O_RDONLY | constants.O_NOFOLLOW);
+      const stat = fstatSync(fd);
+      if (!stat.isFile() || stat.size > 1_000_000) return;
+      const buf = Buffer.alloc(stat.size);
+      const n = readSync(fd, buf, 0, buf.length, 0);
+      const raw = JSON.parse(buf.subarray(0, n).toString('utf8')) as { records?: unknown };
+      if (!Array.isArray(raw.records)) return;
+      for (const item of raw.records) {
+        const r = readRecord(item);
+        if (!r) continue;
+        // Disk is not enough to skip a review: an approved record is restored as still holding
+        // until the live office sees the implementer again. After restart, re-open the review.
+        if (r.phase === 'approved') r.phase = 'fixing';
         this.records.set(r.implementerId, r);
-        if (r.reviewerId) this.byReviewer.set(r.reviewerId, r.implementerId);
+        if (r.reviewerId) {
+          this.byReviewer.set(r.reviewerId, r.implementerId);
+          this.reviewerIds.add(r.reviewerId);
+        }
       }
     } catch {
-      // none yet
+      // none yet, or unreadable
+    } finally {
+      if (fd !== undefined) closeSync(fd);
     }
   }
 
   private persist() {
     try {
       mkdirSync(path.dirname(this.statePath), { recursive: true });
-      writeFileSync(this.statePath, JSON.stringify({ records: [...this.records.values()] }, null, 2), { mode: 0o600 });
+      try {
+        if (lstatSync(this.statePath).isSymbolicLink()) unlinkSync(this.statePath);
+      } catch {
+        // no file yet
+      }
+      const tmp = `${this.statePath}.${process.pid}.tmp`;
+      writeFileSync(tmp, JSON.stringify({ records: [...this.records.values()] }, null, 2), { mode: 0o600 });
+      renameSync(tmp, this.statePath);
     } catch {
       // disk issues shouldn't take the office down
     }
   }
+}
+
+function readRecord(value: unknown): Record_ | undefined {
+  if (!value || typeof value !== 'object') return undefined;
+  const r = value as Record<string, unknown>;
+  if (typeof r.implementerId !== 'string' || !ID.test(r.implementerId)) return undefined;
+  if (typeof r.phase !== 'string' || !PHASES.has(r.phase)) return undefined;
+  if (typeof r.round !== 'number' || !Number.isInteger(r.round) || r.round < 1 || r.round > MAX_ROUNDS + 1) return undefined;
+  const reviewerId = typeof r.reviewerId === 'string' && ID.test(r.reviewerId) ? r.reviewerId : undefined;
+  const token = typeof r.token === 'string' && /^[a-f0-9]{32}$/.test(r.token) ? r.token : undefined;
+  return {
+    implementerId: r.implementerId,
+    ...(reviewerId ? { reviewerId } : {}),
+    round: r.round,
+    phase: r.phase as Phase,
+    ...(r.nudged === true ? { nudged: true } : {}),
+    ...(token ? { token } : {}),
+    ...(typeof r.hiredAt === 'number' ? { hiredAt: r.hiredAt } : {}),
+  };
 }

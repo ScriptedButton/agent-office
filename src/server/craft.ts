@@ -8,6 +8,20 @@ import { officePrompt, type PromptSource } from './prompts.js';
 import { stationBrief } from './stations.js';
 import type { StationKind } from '../shared/layout.js';
 
+let nextSpawnIsReviewer = false;
+
+/** Marks the next manager.spawn as an office-hired reviewer. Visitors cannot set this. */
+export function beginOfficeReviewerSpawn() {
+  nextSpawnIsReviewer = true;
+}
+
+/** Consumes the office-only reviewer spawn mark. */
+export function takeOfficeReviewerSpawn(): boolean {
+  const yes = nextSpawnIsReviewer;
+  nextSpawnIsReviewer = false;
+  return yes;
+}
+
 export type TaskKind = 'review' | 'design' | 'mechanical' | 'implement';
 
 const REVIEW = /\b(review|adversarial|challenge|audit)\b/i;

@@ -4,7 +4,7 @@ import type { AgentChoice, AgentEffort, AgentProvider, TerminalHit, WorkerInfo, 
 import { AGENT_PROVIDERS, takesEffort, takesModel } from '../../shared/providers.js';
 import { Worktrees, workspaceOf, type WorktreeCleanup, type WorktreeState } from '../worktrees.js';
 import { DESK_BY_ID, STATION_AGENT, deskBuilt } from '../../shared/layout.js';
-import { firstPrompt } from '../craft.js';
+import { firstPrompt, takeOfficeReviewerSpawn } from '../craft.js';
 import type { PromptSource } from '../prompts.js';
 import type { GhAs } from '../signins.js';
 import type { ServiceOwner } from '../services.js';
@@ -295,7 +295,7 @@ export class WorkerManager {
     this.workers.set(id, w);
     if (info.prompt) this.tasks.notePrompt(w, info.prompt);
     // A board agent is told what it's there for ahead of its first request (which is what shows).
-    this.launch(w, firstPrompt(seat.station, !!meeting, by === 'office (review)', info.prompt, this.prompts), undefined);
+    this.launch(w, firstPrompt(seat.station, !!meeting, takeOfficeReviewerSpawn(), info.prompt, this.prompts), undefined);
     this.persist();
     return info;
   }

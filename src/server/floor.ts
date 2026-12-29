@@ -179,9 +179,9 @@ export class Floor {
         update: (worker) => {
           ctx.emit(this, { t: 'worker.update', worker });
           // Still being built: the first updates come from waking the workers already at their desks.
+          this.reviews?.onWorker(worker);
           this.queue?.onWorker(worker);
           this.meetings?.onWorker(worker);
-          this.reviews?.onWorker(worker);
           this.dog.onWorker(worker);
           ctx.workerChanged(this, worker);
           // Its turn ended, or whoever had its terminal open closed it: it may be free to go now.
