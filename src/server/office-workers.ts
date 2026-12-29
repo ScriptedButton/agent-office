@@ -6,6 +6,7 @@ import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { AgentEffort, AgentProvider, GhPull, QueueTask, WorkerInfo, WorkerStatus, WorktreeCleanup } from '../shared/protocol.js';
 import { isAgentEffort, isAgentProvider } from '../shared/protocol.js';
+import { isTaskKind } from './craft.js';
 import { DESK_BY_ID, STATION_AGENT } from '../shared/layout.js';
 import { workerPr } from '../shared/status.js';
 import { landedWork, notLeaving } from './leave-on-merge.js';
@@ -140,6 +141,8 @@ export interface HireRequest {
   worktree?: boolean;
   desk?: string;
   issue?: number;
+  /** What kind of work it is, for picking a model when none was named. */
+  job?: 'review' | 'design' | 'mechanical' | 'implement';
 }
 
 export function readHireRequest(body: unknown, providers: AgentProvider[]): HireRequest | string {
@@ -155,6 +158,7 @@ export function readHireRequest(body: unknown, providers: AgentProvider[]): Hire
   const seat = typeof b.desk === 'string' ? DESK_BY_ID.get(b.desk) : undefined;
   if (b.desk !== undefined && (!seat || seat.station || seat.room)) return "desk is a desk or bean bag's id, like desk-3";
   if (b.issue !== undefined && !(Number.isSafeInteger(b.issue) && (b.issue as number) > 0)) return 'issue is an issue number';
+  if (b.job !== undefined && !isTaskKind(b.job)) return 'job is one of review, design, mechanical, implement';
   return {
     prompt,
     ...(b.provider !== undefined ? { provider: b.provider as AgentProvider } : {}),
@@ -163,6 +167,7 @@ export function readHireRequest(body: unknown, providers: AgentProvider[]): Hire
     ...(typeof b.worktree === 'boolean' ? { worktree: b.worktree } : {}),
     ...(typeof b.desk === 'string' ? { desk: b.desk } : {}),
     ...(b.issue !== undefined ? { issue: b.issue as number } : {}),
+    ...(isTaskKind(b.job) ? { job: b.job } : {}),
   };
 }
 

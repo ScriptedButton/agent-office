@@ -6,7 +6,7 @@
 
 import { STATION_AGENT, type StationKind } from './layout.js';
 
-export type PromptGroup = 'issues' | 'pulls' | 'queue' | 'repos' | 'stations' | 'meetings' | 'office';
+export type PromptGroup = 'issues' | 'pulls' | 'queue' | 'repos' | 'workers' | 'stations' | 'meetings' | 'office';
 
 /** The editor's sections, in order. */
 export const PROMPT_GROUPS: Record<PromptGroup, string> = {
@@ -14,6 +14,7 @@ export const PROMPT_GROUPS: Record<PromptGroup, string> = {
   pulls: '🔀 Pull requests board',
   queue: '📋 Task queue',
   repos: '🗂️ Across repositories',
+  workers: '🛠️ Desk workers',
   stations: '🧑‍💼 Board agents',
   meetings: '🤝 Meeting room',
   office: '🏷️ Worker signs',
@@ -200,6 +201,63 @@ const DEFS = {
       "- When the task spans projects, keep them working together and test them together. Commit in each project you change.",
       '- Each project gets its own pull request, from its folder. An issue number in your task (#12) is one of {{home}}\'s; in the other projects\' pull requests write it as {{home}}#12. When you open the pull requests yourself, name the others in each description so they are reviewed and merged together.',
     ].join('\n'),
+  },
+
+  // --- 🛠️ Desk workers ---
+  'worker.brief': {
+    group: 'workers',
+    label: 'Worker brief',
+    used: "Told to every desk worker ahead of its first task (not board agents, meetings, or the office's own reviewers). Empty sends nothing.",
+    vars: {},
+    optional: true,
+    text: [
+      "You're a desk worker in Agent Office. Work the task below this way:",
+      "- Read the project's own instructions first (AGENTS.md, CLAUDE.md, and any skills they name) and follow them.",
+      '- If the task is creative or underspecified, write a short design (what you will change and what you will leave) before coding.',
+      '- If it is more than a one-file fix, write a short plan and follow it.',
+      '- For a feature or a bugfix, write a failing test first, then the code that makes it pass.',
+      '- Split independent work: hire another worker with hire_worker or office-workers, each with a complete scoped prompt (what to change, which files it owns, how to check it, and to open a pull request). Do not dump the whole task on them. Say which model fits: a cheaper, faster one for mechanical work, a stronger one for design and review. Leave model unset to let the office pick.',
+      "- Before you treat the work as done, verify it with this project's own commands (typecheck, tests, build). The office then sends a separate reviewer to challenge the change; fix what holds up.",
+    ].join('\n'),
+  },
+  'worker.review': {
+    group: 'workers',
+    label: 'Adversarial review',
+    used: "What the office sends a reviewer it hires when a desk worker finishes, before that worker's task is treated as done.",
+    vars: {
+      name: "The implementer's name",
+      branch: "The implementer's branch",
+      path: "The implementer's worktree, from the project root",
+      task: 'The task the implementer was given',
+      file: 'The verdict file the reviewer writes in its own worktree',
+    },
+    needs: ['file'],
+    text: [
+      "You are an adversarial reviewer, not the author. Challenge {{name}}'s work on branch `{{branch}}` (worktree `{{path}}`).",
+      'The task they were given:',
+      '{{task}}',
+      "Inspect the diff against the branch it started from. Look for bugs, missing tests, skipped verification, scope creep, and anything that doesn't match the task. Don't push commits to their branch, and don't rewrite their work.",
+      'Write {{file}} in your own worktree:',
+      '- First line exactly APPROVED or CHANGES REQUESTED',
+      '- Then findings, most serious first, with file:line',
+      'If nothing holds up, write APPROVED and a short note of what you checked.',
+    ].join('\n'),
+  },
+  'worker.fix': {
+    group: 'workers',
+    label: 'Fix review findings',
+    used: 'Told to the implementer when the reviewer requests changes.',
+    vars: { findings: "The reviewer's verdict file" },
+    needs: ['findings'],
+    text: "A reviewer challenged your work and requested changes. Read their findings:\n{{findings}}\nFix every finding that holds up, or say why it doesn't. Verify again with this project's own commands. Don't treat the work as done until a reviewer can approve.",
+  },
+  'worker.verdict': {
+    group: 'workers',
+    label: 'Missing verdict',
+    used: 'Sent once to a reviewer that ended its turn without writing its verdict file.',
+    vars: { file: 'The verdict file the office is waiting on' },
+    needs: ['file'],
+    text: 'You ended your turn without writing {{file}}, which the office is waiting on. Write it now: first line exactly APPROVED or CHANGES REQUESTED, then your findings. Then end your turn.',
   },
 
   // --- Board agents ---

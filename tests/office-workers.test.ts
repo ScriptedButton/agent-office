@@ -46,6 +46,7 @@ test('parses list, hire, home, tell, pr and mcp', () => {
   assert.deepEqual(parseArgs(['hire', '--provider', 'codex', '--effort=high', '--issue', '#12', '--no-worktree', '--desk', 'desk-4']), {
     cmd: 'hire', json: false, provider: 'codex', effort: 'high', issue: 12, worktree: false, desk: 'desk-4',
   });
+  assert.deepEqual(parseArgs(['hire', '--job', 'review', '--prompt', 'Look at it']), { cmd: 'hire', json: false, job: 'review', prompt: 'Look at it' });
 });
 
 test('says what is wrong with a bad command line', () => {
@@ -291,6 +292,8 @@ test('reads send-home and hire requests', () => {
   assert.deepEqual(readHireRequest({ prompt: ' Fix it\r\n', provider: 'codex', effort: 'high', worktree: false, desk: 'desk-3', issue: 4 }, [...providers]), {
     prompt: 'Fix it', provider: 'codex', effort: 'high', worktree: false, desk: 'desk-3', issue: 4,
   });
+  assert.deepEqual(readHireRequest({ prompt: 'Look', job: 'review' }, [...providers]), { prompt: 'Look', job: 'review' });
+  assert.match(readHireRequest({ prompt: 'x', job: 'audit' }, [...providers]) as string, /job is one of/);
   assert.match(readHireRequest({}, [...providers]) as string, /prompt/);
   assert.match(readHireRequest({ prompt: 'x', provider: 'grok' }, [...providers]) as string, /provider is one of claude, codex/);
   assert.match(readHireRequest({ prompt: 'x', desk: 'station-queue' }, [...providers]) as string, /desk/);

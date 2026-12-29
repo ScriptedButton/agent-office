@@ -136,13 +136,16 @@ function queueFixture(t: { after(fn: () => void): void }, officeDefault: AgentCh
 test('a task nobody picked a worker for runs on the office default; one that did keeps its own', (t) => {
   const { queue, workers } = queueFixture(t, { provider: 'claude', model: 'sonnet', effort: 'low' });
   assert.equal(queue.add('Fix the dog', 'Queue agent'), undefined);
-  assert.deepEqual([workers[0].provider, workers[0].model, workers[0].effort], ['claude', 'sonnet', 'low']);
+  // Nobody picked a model: the office chooses one that fits the task, not the one fixed default.
+  assert.deepEqual([workers[0].provider, workers[0].model, workers[0].effort], ['claude', 'sonnet', 'medium']);
   assert.equal(queue.add('Fix the cat', 'Ada', undefined, undefined, 'claude', 'haiku'), undefined);
-  assert.deepEqual([workers[1].provider, workers[1].model, workers[1].effort], ['claude', 'haiku', undefined]);
-  // Without one set, it's the office's --agent on its own model.
+  assert.deepEqual([workers[1].provider, workers[1].model, workers[1].effort], ['claude', 'haiku', 'medium']);
+  assert.equal(queue.add('Review PR #4 for bugs', 'Ada'), undefined);
+  assert.deepEqual([workers[2].provider, workers[2].model, workers[2].effort], ['claude', 'sonnet', 'high']);
+  // Without an office default, Claude still picks from the task.
   const plain = queueFixture(t, undefined);
   plain.queue.add('Fix it', 'Ada');
-  assert.deepEqual([plain.workers[0].provider, plain.workers[0].model], ['claude', undefined]);
+  assert.deepEqual([plain.workers[0].provider, plain.workers[0].model, plain.workers[0].effort], ['claude', 'sonnet', 'medium']);
 });
 
 test('the worktree note the queue adds can be rewritten, or left off', (t) => {

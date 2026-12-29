@@ -4,6 +4,7 @@ import { MAX_REPOS, type RepoSource } from '../../workers.js';
 import { OPEN_CODE_MODEL_MAX } from '../../../shared/providers.js';
 import { isAgentEffort, isAgentProvider, type WorkerClientMsg } from '../../../shared/protocol.js';
 import { issueNumber, num, str } from '../../office/input.js';
+import { chooseForTask } from '../../craft.js';
 import { here, workerOf } from './common.js';
 import type { FeatureHooks, HandlerMap, ViewPieces } from './types.js';
 
@@ -25,8 +26,13 @@ export const workerHandlers = {
       ctx.warn(c, 'Unknown agent provider');
       return;
     }
-    const model = msg.model === undefined ? undefined : str(msg.model, OPEN_CODE_MODEL_MAX + 1);
-    const effort = isAgentEffort(msg.effort) ? msg.effort : undefined;
+    const pickedModel = msg.model === undefined ? undefined : str(msg.model, OPEN_CODE_MODEL_MAX + 1);
+    const pickedEffort = isAgentEffort(msg.effort) ? msg.effort : undefined;
+    const task = str(msg.prompt, 20000) || undefined;
+    const provider = msg.provider ?? floor.workers.officeDefault.provider;
+    const chosen = kind === 'agent' && task ? chooseForTask(provider, task, { model: pickedModel, effort: pickedEffort }) : { model: pickedModel, effort: pickedEffort };
+    const model = pickedModel ?? chosen.model;
+    const effort = pickedEffort ?? chosen.effort;
     // Other floors' projects to work in too, each in a worktree of its own.
     const repos: RepoSource[] = [];
     for (const id of Array.isArray(msg.repos) ? [...new Set(msg.repos.slice(0, MAX_REPOS + 1).map((x) => str(x, 64)))] : []) {
@@ -36,7 +42,7 @@ export const workerHandlers = {
     }
     // A shell is theirs too: `claude auth login` or `gh auth login` typed there signs them in.
     const hire = () => {
-      const r = floor.workers.spawn(str(msg.deskId, 32), who, str(msg.prompt, 20000) || undefined, msg.worktree === true, kind, msg.provider, model, effort, undefined, c.accountId, repos, msg.via === 'herald' ? 'herald' : undefined);
+      const r = floor.workers.spawn(str(msg.deskId, 32), who, task, msg.worktree === true, kind, kind === 'agent' ? provider : undefined, model, effort, undefined, c.accountId, repos, msg.via === 'herald' ? 'herald' : undefined);
       const issue = kind === 'agent' ? issueNumber(msg.issue) : undefined;
       const across = repos.length ? ` across ${[floor.def.name, ...repos.map((x) => x.name)].join(' + ')}` : '';
       if (typeof r === 'string') ctx.warn(c, r);
@@ -45,7 +51,7 @@ export const workerHandlers = {
     };
     // Every project it gets a worktree of starts from what's on GitHub.
     const fresh = [floor, ...repos.map((x) => ctx.floors.get(x.floor)!)];
-    ctx.withSignIn(c, kind === 'agent' ? ctx.claudeFor(msg.provider ?? floor.workers.officeDefault.provider) : undefined, () => (msg.worktree === true ? ctx.withFreshBase(c, fresh, hire) : hire()));
+    ctx.withSignIn(c, kind === 'agent' ? ctx.claudeFor(provider) : undefined, () => (msg.worktree === true ? ctx.withFreshBase(c, fresh, hire) : hire()));
   },
   'worker.resume'(ctx, c, msg) {
     const w = workerOf(ctx, msg.workerId);

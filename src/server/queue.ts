@@ -6,6 +6,7 @@ import { DESK_BY_ID, SEATS, nextFreeSeat } from '../shared/layout.js';
 import { validateWorkerEffort, validateWorkerModel } from './agents.js';
 import { savedEffort, savedModel, takesEffort, takesModel } from '../shared/providers.js';
 import { PROMPTS } from '../shared/prompts.js';
+import { chooseForTask } from './craft.js';
 
 /** What the queue needs from the worker manager. Narrow on purpose, so a smoke test can fake it. */
 export interface QueueWorkers {
@@ -38,6 +39,8 @@ export interface QueueEvents {
   emptied(): void;
   /** What's added after a task that runs in its own worktree ('queue.worktree' in shared/prompts.ts); empty for nothing. */
   worktreeNote?(): string;
+  /** The worker finished its turn, but a review is still open: keep the task running. */
+  holdFinish?(workerId: string): boolean;
 }
 
 export const DEFAULT_MAX_WORKERS = 3;
@@ -87,14 +90,19 @@ export class TaskQueue {
   /** Queues a task. With no `provider`, it runs on the office's default worker, model and effort included. */
   /** Queues a task; `owner` is the account adding it, whose sign-ins its worker will run on. */
   add(prompt: string, by: string, title?: string, issue?: number, provider?: AgentProvider, model?: string, effort?: AgentEffort, owner?: string): string | undefined {
+    const pickedModel = model;
+    const pickedEffort = effort;
     if (provider === undefined) ({ provider, model, effort } = this.workers.officeDefault ?? { provider: this.workers.defaultProvider });
     if (!isAgentProvider(provider) || (provider === 'custom' && this.workers.defaultProvider !== 'custom')) return 'Unknown agent provider';
+    const clean = prompt.replace(/\r\n?/g, '\n').trim();
+    if (!clean) return 'Empty task';
+    const chosen = chooseForTask(provider, clean, { model: pickedModel, effort: pickedEffort });
+    model = pickedModel ?? chosen.model ?? model;
+    effort = pickedEffort ?? chosen.effort ?? effort;
     const modelError = validateWorkerModel('agent', provider, model);
     if (modelError) return modelError;
     const effortError = validateWorkerEffort('agent', provider, effort);
     if (effortError) return effortError;
-    const clean = prompt.replace(/\r\n?/g, '\n').trim();
-    if (!clean) return 'Empty task';
     if (issue !== undefined && this.tasks.some((t) => t.issue === issue && t.status !== 'done')) return `Issue #${issue} is already on the queue`;
     if (this.tasks.filter((t) => t.status !== 'done').length >= MAX_TASKS) return `The queue is full (${MAX_TASKS} tasks)`;
     const task: QueueTask = {
@@ -194,6 +202,12 @@ export class TaskQueue {
     this.pump();
   }
 
+  /** A held task may finish now (its review approved, or gave up). */
+  reconsider(workerId: string) {
+    this.lastStatus.delete(workerId);
+    this.pump();
+  }
+
   /** Fresh pull requests from GitHub: link each task to the PR that closes its issue (or came from its branch). */
   onPulls(pulls: GhPull[]) {
     let changed = false;
@@ -246,7 +260,7 @@ export class TaskQueue {
       if (t.status !== 'running' || !t.workerId) continue;
       const w = byId.get(t.workerId);
       if (!w) this.finish(t, 'killed');
-      else if (FINISHED.has(w.status)) done = this.finish(t, w.status === 'done' ? 'done' : 'exited') || done;
+      else if (FINISHED.has(w.status) && !(w.status === 'done' && this.events.holdFinish?.(w.id))) done = this.finish(t, w.status === 'done' ? 'done' : 'exited') || done;
       else continue;
       changed = true;
     }
