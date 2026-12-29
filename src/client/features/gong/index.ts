@@ -90,7 +90,7 @@ export function installGong(ctx: Ctx, deps: GongDeps) {
     // Where confetti bursts from: over the gong, or with no gong, over where you are.
     const player = ctx.player;
     const top = gong?.top ?? new THREE.Vector3(player.pos.x, player.pos.y + 3, player.pos.z);
-    if (why === 'merged') {
+    if (why === 'merged' && store.extras.on) {
       // Confetti rains down all over the floor, and pops over the desk the PR came from while its worker's still there.
       const area = world.rain.reduce((n, r) => n + floorArea(r.area), 0);
       const density = Math.min(CONFETTI_DENSITY, CONFETTI_MOST / Math.max(1, area));
@@ -100,7 +100,7 @@ export function installGong(ctx: Ctx, deps: GongDeps) {
       if (w && deps.workerViews.has(w.id)) deps.burstOver(w.deskId, 220);
       else confetti.burst(top.x, top.y, top.z, 220);
       danceParty();
-    } else if (why === 'queue') {
+    } else if (why === 'queue' && store.extras.on) {
       // Three strokes (sound.gong plays them): a burst at the gong, then every desk, then a cannon.
       confetti.burst(top.x, top.y, top.z, 160);
       setTimeout(() => {

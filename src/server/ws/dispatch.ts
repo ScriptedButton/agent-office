@@ -1,6 +1,7 @@
 import type { ClientMsg } from '../../shared/protocol.js';
 import type { Ctx } from '../office/context.js';
 import type { Client } from '../office/client.js';
+import { isExtraMsg } from '../../shared/extras.js';
 import { handlers } from './handlers/index.js';
 
 type AnyHandler = (ctx: Ctx, c: Client, msg: ClientMsg) => void;
@@ -12,5 +13,6 @@ type AnyHandler = (ctx: Ctx, c: Client, msg: ClientMsg) => void;
  */
 export function dispatch(ctx: Ctx, c: Client, msg: ClientMsg): void {
   if (typeof msg.t !== 'string' || !Object.hasOwn(handlers, msg.t)) return;
+  if (!ctx.extras.on && isExtraMsg(msg.t)) return ctx.warn(c, 'Turn extras on in ⚙️ Settings to use that');
   (handlers[msg.t] as AnyHandler)(ctx, c, msg);
 }

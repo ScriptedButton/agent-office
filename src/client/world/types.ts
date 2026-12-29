@@ -16,6 +16,8 @@ export interface Collider {
   bottom?: number;
   /** Only there to keep people out: its top isn't anything to land on, so confetti falls through it. */
   fence?: boolean;
+  /** Put away for now (an extra while extras are off): not in the way, and nothing to stand on. */
+  off?: boolean;
 }
 
 /**
