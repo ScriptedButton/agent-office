@@ -8,6 +8,7 @@ import { isValidPiModel } from '../src/shared/providers.js';
 import { WorkerManager, type WorkerEvents } from '../src/server/workers.js';
 import { Ledger } from '../src/server/usage.js';
 import type { Pty, PtyExit, SpawnOpts } from '../src/server/ptys.js';
+import { PROMPTS } from '../src/shared/prompts.js';
 
 test('Pi launch uses interactive mode, an isolated session, and safe prompt arguments', () => {
   const args = piArgs(['--provider', 'openai', '--model', 'old', '--thinking', 'low', '--mode', 'rpc', '-p', '--continue', '--session', 'other', '--session-dir', '/shared', '-e', '/user-extension.mjs'], {
@@ -109,7 +110,7 @@ test('Pi worker launches, authenticates hooks, resumes its own session, and rest
   const first = launches[0].opts;
   assert.equal(first.file, file);
   assert.ok(first.args.includes(path.join(data, 'pi-sessions', worker.id)));
-  assert.deepEqual(first.args.slice(-6), ['--model', 'openai/gpt-4.1', '--thinking', 'high', '--', '- fix login']);
+  assert.deepEqual(first.args.slice(-6), ['--model', 'openai/gpt-4.1', '--thinking', 'high', '--', `${PROMPTS['worker.brief'].text}\n\n- fix login`]);
   assert.match(readFileSync(writePiExtension(data), 'utf8'), /agent_settled/);
   const token = first.env.AGENT_OFFICE_HOOK_TOKEN;
   const piHook = (id: string, key: string, payload: unknown) => workers.handleProviderHook('pi', id, key, '', payload);
